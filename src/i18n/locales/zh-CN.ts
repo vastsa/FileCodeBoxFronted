@@ -180,6 +180,49 @@ export default {
       deleteSuccess: '已删除本地文件',
       deleteFailed: '删除失败'
     },
+    uploadGrants: {
+      title: '临时上传授权',
+      subtitle: '关闭游客上传时，可生成限制有效期和次数的上传授权码。',
+      refresh: '刷新列表',
+      guestUploadOpenHint: '当前已开启游客上传，授权码只在关闭游客上传后生效。',
+      createTitle: '新建授权码',
+      ttlLabel: '有效期',
+      ttlOptions: {
+        '15m': '15 分钟',
+        '1h': '1 小时',
+        '6h': '6 小时',
+        '1d': '1 天',
+        '7d': '7 天',
+        '30d': '30 天'
+      },
+      maxUsesLabel: '允许上传次数',
+      noteLabel: '备注（可选）',
+      notePlaceholder: '例如：访客临时上传',
+      createButton: '生成授权码',
+      createdTitle: '授权码已生成',
+      shownOnceHint: '授权码只显示这一次，关闭后无法再查看。',
+      copyCode: '复制授权码',
+      copyLink: '复制上传链接',
+      copyCodeSuccess: '授权码已复制',
+      copyLinkSuccess: '上传链接已复制',
+      copyFailed: '复制失败，请手动复制',
+      empty: '暂无临时上传授权码',
+      usage: '已用 {used} / {max} 次',
+      expiresAt: '过期时间：{time}',
+      revoke: '撤销',
+      status: {
+        active: '可用',
+        exhausted: '已用完',
+        expired: '已过期'
+      },
+      invalidTtl: '有效期要在 60 秒到 30 天之间',
+      invalidMaxUses: '允许上传次数至少 1 次',
+      loadFailed: '加载授权码列表失败',
+      createSuccess: '授权码已生成',
+      createFailed: '生成授权码失败',
+      revokeSuccess: '授权码已撤销',
+      revokeFailed: '撤销授权码失败'
+    },
     settings: {
       title: '系统设置',
       basicSettings: '基本设置',
@@ -456,9 +499,9 @@ export default {
       completeUploadFailed: '完成上传失败',
       uploadFailed: '上传失败,请稍后重试',
       guestUploadDisabled: '游客上传功能已关闭',
-      guestUploadBlockedTitle: '本站需登录后上传',
-      guestUploadBlockedDesc: '当前站点已关闭游客上传，请先登录管理员账号再上传文件。',
-      guestUploadBlockedAction: '去登录',
+      guestUploadBlockedTitle: '需要授权码或登录后上传',
+      guestUploadBlockedDesc: '当前站点已关闭游客上传，请输入临时授权码，或登录管理员账号。',
+      guestUploadBlockedAction: '管理员登录',
       fileSizeExceeded: '文件大小超过限制 ({size})',
       fileTypeNotAllowed: '不允许上传该类型文件，允许类型：{types}',
       serverError: '服务器响应异常',
@@ -469,6 +512,13 @@ export default {
       fileAddedFromClipboard: '已从剪贴板添加文件：{filename}',
       fileProcessingFailed: '文件处理失败',
       expiresAfter: '{value}{unit}后过期'
+    },
+    uploadGrant: {
+      placeholder: '输入临时授权码',
+      apply: '使用',
+      emptyError: '请输入临时授权码',
+      activeLabel: '临时授权码：{hint}',
+      clear: '清除'
     }
   },
 

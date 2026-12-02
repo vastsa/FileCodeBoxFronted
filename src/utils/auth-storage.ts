@@ -54,3 +54,20 @@ export function clearStoredToken() {
   localStorage.removeItem(STORAGE_KEYS.TOKEN)
   localStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRES_AT)
 }
+
+export function readStoredUploadGrant(): string {
+  return sessionStorage.getItem(STORAGE_KEYS.UPLOAD_GRANT) || ''
+}
+
+export function writeStoredUploadGrant(code: string) {
+  const trimmed = code.trim()
+  if (trimmed) {
+    sessionStorage.setItem(STORAGE_KEYS.UPLOAD_GRANT, trimmed)
+  } else {
+    sessionStorage.removeItem(STORAGE_KEYS.UPLOAD_GRANT)
+  }
+}
+
+export function clearStoredUploadGrant() {
+  sessionStorage.removeItem(STORAGE_KEYS.UPLOAD_GRANT)
+}

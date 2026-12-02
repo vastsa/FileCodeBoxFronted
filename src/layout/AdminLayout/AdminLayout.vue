@@ -126,6 +126,7 @@ import {
   XIcon,
   FolderIcon,
   HardDriveIcon,
+  KeyRoundIcon,
   CogIcon,
   LayoutDashboardIcon,
   LogOutIcon,
@@ -168,6 +169,12 @@ const menuItems: MenuItem[] = [
     name: t('admin.localShare.title'),
     icon: HardDriveIcon,
     redirect: ROUTES.LOCAL_SHARE
+  },
+  {
+    id: ROUTE_NAMES.UPLOAD_GRANTS,
+    name: t('admin.uploadGrants.title'),
+    icon: KeyRoundIcon,
+    redirect: ROUTES.UPLOAD_GRANTS
   },
   {
     id: ROUTE_NAMES.MCP,

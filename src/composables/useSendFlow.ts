@@ -5,7 +5,13 @@ import { useAdminStore } from '@/stores/adminStore'
 import { useConfigStore } from '@/stores/configStore'
 import { useFileDataStore } from '@/stores/fileData'
 import type { SendType, SentFileRecord, UploadProgress } from '@/types'
+import {
+  clearStoredUploadGrant,
+  readStoredUploadGrant,
+  writeStoredUploadGrant
+} from '@/utils/auth-storage'
 import { getClipboardFile, insertTextAtSelection } from '@/utils/clipboard-paste'
+import { formatUploadGrantHint } from '@/utils/upload-grant'
 import { getErrorMessage } from '@/utils/common'
 import { getStorageUnit } from '@/utils/convert'
 import { calculateFileHash } from '@/utils/file-processing'
@@ -35,6 +41,10 @@ export function useSendFlow() {
   const selectedRecord = ref<SentFileRecord | null>(null)
   const isSubmitting = ref(false)
   const fileHash = ref('')
+  const uploadGrant = ref(readStoredUploadGrant())
+  const uploadGrantInput = ref('')
+  const hasUploadGrant = computed(() => uploadGrant.value.length > 0)
+  const uploadGrantHint = computed(() => formatUploadGrantHint(uploadGrant.value))
   const sendRecords = computed(() => fileDataStore.shareData)
   const uploadDescription = computed(() =>
     t('send.uploadArea.descriptionWithLimit', {
@@ -101,18 +111,33 @@ export function useSendFlow() {
     }
   })
 
-  // 游客上传关闭且未登录：整页引导登录（发送页在选文件前就展示状态，
-  // 避免用户选完文件点上传才收到 403 提示）。后端 403 兜底始终保留。
   const guestUploadBlocked = computed(
-    () => config.value.open_upload === 0 && !adminStore.hasToken
+    () => config.value.open_upload === 0 && !adminStore.hasToken && !hasUploadGrant.value
   )
 
   const checkOpenUpload = () => {
-    if (config.value.open_upload === 0 && !adminStore.hasToken) {
+    if (config.value.open_upload === 0 && !adminStore.hasToken && !hasUploadGrant.value) {
       alertStore.showAlert(t('send.messages.guestUploadDisabled'), 'error')
       return false
     }
     return true
+  }
+
+  const applyUploadGrant = (code?: string): boolean => {
+    const normalized = (code ?? uploadGrantInput.value).trim()
+    if (!normalized) {
+      alertStore.showAlert(t('send.uploadGrant.emptyError'), 'error')
+      return false
+    }
+    writeStoredUploadGrant(normalized)
+    uploadGrant.value = normalized
+    uploadGrantInput.value = ''
+    return true
+  }
+
+  const clearUploadGrant = () => {
+    clearStoredUploadGrant()
+    uploadGrant.value = ''
   }
 
   const resetUploadProgress = () => {
@@ -392,6 +417,11 @@ export function useSendFlow() {
   return {
     config,
     guestUploadBlocked,
+    hasUploadGrant,
+    uploadGrantHint,
+    uploadGrantInput,
+    applyUploadGrant,
+    clearUploadGrant,
     sendType,
     selectedFile,
     selectedFiles,

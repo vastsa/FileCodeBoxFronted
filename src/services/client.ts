@@ -1,7 +1,13 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { API_STATUS_CODES, TIME_CONSTANTS } from '@/constants'
 import type { ApiErrorPayload } from '@/types'
-import { clearStoredToken, hasValidStoredAdminSession, readStoredToken } from '@/utils/auth-storage'
+import {
+  clearStoredToken,
+  hasValidStoredAdminSession,
+  readStoredToken,
+  readStoredUploadGrant
+} from '@/utils/auth-storage'
+import { isUploadGrantRequestPath, UPLOAD_GRANT_HEADER } from '@/utils/upload-grant'
 
 export const AUTH_EVENTS = {
   UNAUTHORIZED: 'filecodebox:auth:unauthorized',
@@ -32,6 +38,10 @@ const attachAuthToken = (config: InternalAxiosRequestConfig) => {
     config.headers.Authorization = `Bearer ${token}`
   } else {
     clearStoredToken()
+  }
+  const uploadGrant = readStoredUploadGrant()
+  if (uploadGrant && isUploadGrantRequestPath(config.url)) {
+    config.headers[UPLOAD_GRANT_HEADER] = uploadGrant
   }
   return config
 }
