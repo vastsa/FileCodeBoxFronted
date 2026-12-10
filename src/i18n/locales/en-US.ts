@@ -180,6 +180,49 @@ export default {
       deleteSuccess: 'Local file deleted',
       deleteFailed: 'Delete failed'
     },
+    uploadGrants: {
+      title: 'Upload Grants',
+      subtitle: 'Create temporary upload codes with an expiry and use limit when guest upload is off.',
+      refresh: 'Refresh',
+      guestUploadOpenHint: 'Guest upload is currently on. Upload grants only apply when guest upload is off.',
+      createTitle: 'New Grant',
+      ttlLabel: 'Valid for',
+      ttlOptions: {
+        '15m': '15 minutes',
+        '1h': '1 hour',
+        '6h': '6 hours',
+        '1d': '1 day',
+        '7d': '7 days',
+        '30d': '30 days'
+      },
+      maxUsesLabel: 'Max uses',
+      noteLabel: 'Note (optional)',
+      notePlaceholder: 'e.g. Guest upload',
+      createButton: 'Create Grant',
+      createdTitle: 'Grant Created',
+      shownOnceHint: 'This code is only shown once and cannot be viewed again after closing.',
+      copyCode: 'Copy code',
+      copyLink: 'Copy upload link',
+      copyCodeSuccess: 'Grant code copied',
+      copyLinkSuccess: 'Upload link copied',
+      copyFailed: 'Copy failed',
+      empty: 'No temporary upload grants',
+      usage: 'Used {used} / {max}',
+      expiresAt: 'Expires: {time}',
+      revoke: 'Revoke',
+      status: {
+        active: 'Active',
+        exhausted: 'Used up',
+        expired: 'Expired'
+      },
+      invalidTtl: 'Expiry must be between 60 seconds and 30 days',
+      invalidMaxUses: 'Max uses must be at least 1',
+      loadFailed: 'Failed to load upload grants',
+      createSuccess: 'Upload grant created',
+      createFailed: 'Failed to create upload grant',
+      revokeSuccess: 'Upload grant revoked',
+      revokeFailed: 'Failed to revoke upload grant'
+    },
     settings: {
       title: 'System Settings',
       basicSettings: 'General',
@@ -430,9 +473,9 @@ export default {
       completeUploadFailed: 'Failed to complete upload',
       uploadFailed: 'Upload failed, please try again later',
       guestUploadDisabled: 'Guest upload feature is disabled',
-      guestUploadBlockedTitle: 'Login required to upload',
-      guestUploadBlockedDesc: 'Guest upload is disabled on this site. Please sign in with the admin account first.',
-      guestUploadBlockedAction: 'Go to login',
+      guestUploadBlockedTitle: 'Grant code or login required',
+      guestUploadBlockedDesc: 'Guest upload is disabled. Enter an upload grant code or sign in as admin.',
+      guestUploadBlockedAction: 'Admin login',
       fileSizeExceeded: 'File size exceeds limit ({size})',
       fileTypeNotAllowed: 'This file type is not allowed. Allowed types: {types}',
       serverError: 'Server response error',
@@ -443,6 +486,13 @@ export default {
       fileAddedFromClipboard: 'File added from clipboard: {filename}',
       fileProcessingFailed: 'File processing failed',
       expiresAfter: 'Expires after {value} {unit}'
+    },
+    uploadGrant: {
+      placeholder: 'Enter upload grant code',
+      apply: 'Use',
+      emptyError: 'Please enter an upload grant code',
+      activeLabel: 'Upload grant: {hint}',
+      clear: 'Clear'
     }
   },
 
