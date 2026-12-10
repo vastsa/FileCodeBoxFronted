@@ -78,19 +78,16 @@
             :label="t('admin.dashboard.activeFileRatio')"
             :value="dashboardData.activeRatio"
             :detail="`${dashboardData.activeCount} / ${dashboardData.totalFiles}`"
-            tone="zinc"
           />
           <MetricProgress
             :label="t('admin.dashboard.fileShareRatio')"
             :value="dashboardData.fileRatio"
             :detail="t('admin.dashboard.binaryFiles', { count: dashboardData.fileCount })"
-            tone="zinc"
           />
           <MetricProgress
             :label="t('admin.dashboard.textShareRatio')"
             :value="dashboardData.textRatio"
             :detail="t('admin.dashboard.textShares', { count: dashboardData.textCount })"
-            tone="zinc"
           />
         </div>
 
@@ -228,7 +225,7 @@
 
 <script setup lang="ts">
 import { computed, defineComponent, h, onMounted } from 'vue'
-import type { Component, PropType } from 'vue'
+import type { Component } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import {
@@ -378,28 +375,22 @@ const MetricProgress = defineComponent({
   props: {
     label: { type: String, required: true },
     value: { type: Number, required: true },
-    detail: { type: String, required: true },
-    tone: {
-      type: String as PropType<'zinc'>,
-      required: true
-    }
+    detail: { type: String, required: true }
   },
   setup(props) {
-    const toneClass = computed(() => 'bg-zinc-500')
-
     return () =>
-      h('div', { class: 'rounded-lg border p-4 border-gray-200/60 dark:border-gray-700' }, [
+      h('div', { class: 'theme-divider rounded-lg border p-4' }, [
         h('div', { class: 'mb-2 flex items-center justify-between text-sm' }, [
-          h('span', { class: 'text-gray-500 dark:text-gray-400' }, props.label),
-          h('span', { class: 'font-medium text-gray-900 dark:text-white' }, `${props.value}%`)
+          h('span', { class: 'theme-text-muted' }, props.label),
+          h('span', { class: 'theme-text-strong font-medium' }, `${props.value}%`)
         ]),
-        h('div', { class: 'h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700' }, [
+        h('div', { class: 'h-2 overflow-hidden rounded-full bg-[rgb(var(--color-surface-muted))]' }, [
           h('div', {
-            class: ['h-full rounded-full', toneClass.value],
+            class: 'h-full rounded-full bg-[rgb(var(--color-accent))]',
             style: { width: `${props.value}%` }
           })
         ]),
-        h('p', { class: 'mt-2 text-sm text-gray-500 dark:text-gray-400' }, props.detail)
+        h('p', { class: 'theme-text-muted mt-2 text-sm' }, props.detail)
       ])
   }
 })
