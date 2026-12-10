@@ -294,6 +294,14 @@ export default {
       placeholder: 'Enter your 5-character retrieval code',
       label: 'Retrieval Code'
     },
+    keypad: {
+      label: 'On-screen keypad',
+      show: 'Show keypad',
+      hide: 'Hide keypad',
+      toLetters: 'Switch to letters',
+      toDigits: 'Switch to numbers',
+      delete: 'Delete last character'
+    },
     submit: 'Retrieve Now',
     needSendFile: 'Need to send a file?',
     recordsDrawer: 'Retrieval Records',

@@ -20,6 +20,58 @@
       />
     </div>
 
+    <div class="space-y-3">
+      <button
+        type="button"
+        class="theme-icon-button min-h-11 rounded-xl px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        :aria-expanded="keypadOpen"
+        :aria-controls="keypadId"
+        @click="keypadOpen = !keypadOpen"
+      >
+        {{ t(keypadOpen ? 'retrieve.keypad.hide' : 'retrieve.keypad.show') }}
+      </button>
+
+      <fieldset
+        v-show="keypadOpen"
+        :id="keypadId"
+        class="theme-divider min-w-0 space-y-3 rounded-xl border p-3"
+        :disabled="inputStatusLocked"
+      >
+        <legend class="theme-text-muted px-1 text-sm">{{ t('retrieve.keypad.label') }}</legend>
+        <button
+          type="button"
+          class="theme-icon-button min-h-11 rounded-lg px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          @click="keypadMode = keypadMode === 'digits' ? 'letters' : 'digits'"
+        >
+          {{ t(keypadMode === 'digits' ? 'retrieve.keypad.toLetters' : 'retrieve.keypad.toDigits') }}
+        </button>
+        <div
+          class="grid gap-1.5"
+          :class="keypadMode === 'digits' ? 'grid-cols-3' : 'grid-cols-6'"
+        >
+          <button
+            v-for="key in keypadKeys"
+            :key="key"
+            type="button"
+            class="theme-control min-h-11 rounded-lg border font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            :class="{ 'col-start-2': keypadMode === 'digits' && key === '0' }"
+            :disabled="isComplete"
+            @click="appendKeypadKey(key)"
+          >
+            {{ key }}
+          </button>
+        </div>
+        <button
+          type="button"
+          class="theme-icon-button min-h-11 rounded-lg px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          :disabled="!joinedCode"
+          @click="eraseKeypadKey"
+        >
+          {{ t('retrieve.keypad.delete') }}
+        </button>
+      </fieldset>
+    </div>
+
     <button
       type="submit"
       :disabled="isSubmitDisabled"
@@ -38,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { CloudDownloadIcon, LoaderCircleIcon } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useInjectedDarkMode } from '@/composables'
@@ -67,6 +119,12 @@ const emit = defineEmits<Emits>()
 const isDarkMode = useInjectedDarkMode()
 const codeSlots = ref<string[]>(Array(5).fill(''))
 const inputRefs = ref<HTMLInputElement[]>([])
+const keypadId = useId()
+const keypadOpen = ref(false)
+const keypadMode = ref<'digits' | 'letters'>('digits')
+const keypadKeys = computed(() =>
+  Array.from(keypadMode.value === 'digits' ? '1234567890' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+)
 
 const joinedCode = computed(() => codeSlots.value.join(''))
 const isComplete = computed(() => codeSlots.value.every(Boolean))
@@ -110,6 +168,24 @@ const syncFromModel = (value: string) => {
 
 const emitCode = () => {
   emit('update:modelValue', joinedCode.value)
+}
+
+const appendKeypadKey = (key: string) => {
+  const index = codeSlots.value.indexOf('')
+  if (inputStatusLocked.value || index < 0) return
+  codeSlots.value[index] = key
+  emitCode()
+}
+
+const eraseKeypadKey = () => {
+  if (inputStatusLocked.value) return
+  for (let index = codeSlots.value.length - 1; index >= 0; index--) {
+    if (codeSlots.value[index]) {
+      codeSlots.value[index] = ''
+      emitCode()
+      return
+    }
+  }
 }
 
 const focusInput = async (index: number) => {

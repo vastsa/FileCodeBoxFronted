@@ -291,6 +291,14 @@ export default {
       placeholder: '请输入您的 5 位取件码',
       label: '取件码'
     },
+    keypad: {
+      label: '屏幕键盘',
+      show: '显示屏幕键盘',
+      hide: '隐藏屏幕键盘',
+      toLetters: '切换到字母',
+      toDigits: '切换到数字',
+      delete: '删除最后一位'
+    },
     submit: '立即提取',
     needSendFile: '需要发送文件？',
     recordsDrawer: '取件记录',
