@@ -62,8 +62,24 @@ export const calculateFileHash = async (file: File): Promise<string> => {
 export const packFilesAsZip = async (files: File[]): Promise<File> => {
   const JSZip = await loadJSZip()
   const zip = new JSZip()
+  // Reserve original names so a generated suffix never steals another file's name.
+  const reservedNames = new Set(files.map((file) => file.name))
+  const addedNames = new Set<string>()
+  const nextSuffix = new Map<string, number>()
   for (const file of files) {
-    zip.file(file.name, file)
+    let entryName = file.name
+    if (addedNames.has(entryName)) {
+      const dot = entryName.lastIndexOf('.')
+      const stem = dot > 0 ? entryName.slice(0, dot) : entryName
+      const extension = dot > 0 ? entryName.slice(dot) : ''
+      let suffix = nextSuffix.get(file.name) ?? 2
+      do {
+        entryName = `${stem} (${suffix++})${extension}`
+      } while (reservedNames.has(entryName) || addedNames.has(entryName))
+      nextSuffix.set(file.name, suffix)
+    }
+    addedNames.add(entryName)
+    zip.file(entryName, file)
   }
   const blob = await zip.generateAsync({
     type: 'blob',
