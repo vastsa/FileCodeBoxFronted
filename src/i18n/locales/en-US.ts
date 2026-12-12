@@ -47,6 +47,7 @@ export default {
     hour: 'hour',
     day: 'day',
     times: 'times',
+    toggleTheme: 'Toggle theme',
     appName: 'FileCodeBox - File Transfer',
     appDescription: 'Ready-to-use file transfer system'
   },
@@ -101,6 +102,7 @@ export default {
       refresh: 'Refresh',
       refreshing: 'Refreshing',
       lastUpdated: 'Last updated: {time}',
+      uptimeValue: '{days}d {hours}h',
       loadFailed: 'Failed to load dashboard data',
       footerProduct: 'FileCodeBox Admin Console',
       backendVersion: 'Server Version',
@@ -372,6 +374,20 @@ export default {
     needRetrieveFile: 'Need to retrieve? Click here',
     sendRecords: 'Send Records',
     secureEncryption: 'Secure Encryption',
+    wgetDownload: 'wget download',
+    copyWgetHint: 'Click to copy the wget command',
+    presign: {
+      fileTooLarge: 'File size cannot exceed {size}MB',
+      sessionNotFound: 'Upload session not found or expired',
+      sessionExpired: 'Upload session expired',
+      serverError: 'Server error, please try again later',
+      uploadFailed: 'Upload failed, please try again',
+      initFailed: 'Failed to initialize upload',
+      s3Failed: 'S3 upload failed',
+      confirmFailed: 'Failed to confirm upload',
+      proxyFailed: 'Proxy upload failed',
+      uploadSuccess: 'File uploaded successfully!'
+    },
     workspace: {
       uploadLimit: 'Single File Limit',
       uploadMode: 'Upload Mode',
@@ -450,7 +466,9 @@ export default {
       emptyFileError: 'Cannot read empty file',
       fileAddedFromClipboard: 'File added from clipboard: {filename}',
       fileProcessingFailed: 'File processing failed',
-      expiresAfter: 'Expires after {value} {unit}'
+      expiresAfter: 'Expires after {value} {unit}',
+      packingFiles: 'Packing files...',
+      wgetCopied: 'Command copied to clipboard'
     }
   },
 
@@ -762,6 +780,21 @@ export default {
       backgroundImage: 'Background Image',
       backgroundImagePlaceholder: 'https://example.com/background.jpg',
       backgroundImageHelp: 'Shown behind the send and retrieve pages. Use a full http(s) image URL, or leave empty for the default background.',
+      robotsFile: 'Robots.txt Configuration',
+      s3AccessKeyId: 'Access Key ID',
+      s3SecretAccessKey: 'Secret Access Key',
+      s3BucketName: 'Bucket Name',
+      s3EndpointUrl: 'Endpoint URL',
+      s3RegionName: 'Region',
+      s3SignatureVersion: 'Signature Version',
+      s3AddressingStyle: 'S3 Addressing Style',
+      s3AddressingAuto: 'Auto',
+      s3AddressingPath: 'Path-style',
+      s3AddressingVirtual: 'Virtual-host',
+      s3Hostname: 'Custom Domain',
+      s3v2: 'S3v2',
+      s3v4: 'S3v4',
+      autoPlaceholder: 'Auto-detect',
       notificationSettings: 'Notifications',
       notificationTitle: 'Announcement Title',
       notificationContent: 'Announcement Content',
@@ -965,6 +998,7 @@ export default {
     },
     login: {
       title: 'Login',
+      username: 'Username',
       password: 'Password',
       passwordPlaceholder: 'Password',
       loginButton: 'Login',
@@ -1020,10 +1054,7 @@ export default {
   // Components
   components: {
     pagination: {
-      showing: 'Showing',
-      to: 'to',
-      of: 'of',
-      total: 'total',
+      summary: 'Showing {start} to {end} of {total}',
       previous: 'Previous',
       next: 'Next'
     },

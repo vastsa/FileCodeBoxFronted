@@ -34,16 +34,24 @@ type ErrorWithResponse = {
 
 type PresignedUploadNotifier = (message: string, type: AlertType) => void
 
+type PresignedUploadTranslate = (
+  key: string,
+  params?: Record<string, string | number | undefined>
+) => string
+
 type UsePresignedUploadOptions = {
   getMaxFileSize?: () => number
   notify?: PresignedUploadNotifier
+  translate: PresignedUploadTranslate
 }
 
 /**
  * 预签名上传 Composable
  * 支持 S3 直传模式和服务器代理模式
  */
-export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
+export function usePresignedUpload(options: UsePresignedUploadOptions) {
+  const t = options.translate
+
   // 状态管理
   const presignStatus = ref<PresignUploadStatus>(PRESIGN_UPLOAD_STATUS.IDLE)
   const uploadSession = ref<PresignInitResponse | null>(null)
@@ -78,7 +86,7 @@ export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
 
     if (file.size > maxFileSize) {
       const maxSizeMB = Math.round(maxFileSize / 1024 / 1024)
-      errorMessage.value = `文件大小不能超过 ${maxSizeMB}MB`
+      errorMessage.value = t('send.presign.fileTooLarge', { size: maxSizeMB })
       notify(errorMessage.value, 'error')
       return false
     }
@@ -113,10 +121,10 @@ export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
     const status = (error as ErrorWithResponse)?.response?.status
     const fallback =
       status === 404
-        ? '上传会话不存在或已过期'
+        ? t('send.presign.sessionNotFound')
         : status === 500
-          ? '服务器错误，请稍后重试'
-          : '上传失败，请重试'
+          ? t('send.presign.serverError')
+          : t('send.presign.uploadFailed')
 
     errorMessage.value = getErrorMessage(error, fallback)
     notify(errorMessage.value, 'error')
@@ -143,7 +151,7 @@ export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
         uploadSession.value = response.detail
         return response.detail
       } else {
-        throw new Error(response.message || '初始化上传失败')
+        throw new Error(response.message || t('send.presign.initFailed'))
       }
     } catch (error) {
       handleUploadError(error)
@@ -171,7 +179,7 @@ export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
       )
 
       if (!uploadSuccess) {
-        throw new Error('S3 上传失败')
+        throw new Error(t('send.presign.s3Failed'))
       }
 
       // 确认上传
@@ -190,10 +198,10 @@ export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
           total: file.size,
           percentage: 100
         }
-        notify('文件上传成功！', 'success')
+        notify(t('send.presign.uploadSuccess'), 'success')
         return uploadedCode.value
       } else {
-        throw new Error(confirmResponse.message || '确认上传失败')
+        throw new Error(confirmResponse.message || t('send.presign.confirmFailed'))
       }
     } catch (error) {
       handleUploadError(error)
@@ -231,10 +239,10 @@ export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
           total: file.size,
           percentage: 100
         }
-        notify('文件上传成功！', 'success')
+        notify(t('send.presign.uploadSuccess'), 'success')
         return uploadedCode.value
       } else {
-        throw new Error(response.message || '代理上传失败')
+        throw new Error(response.message || t('send.presign.proxyFailed'))
       }
     } catch (error) {
       handleUploadError(error)
@@ -272,7 +280,7 @@ export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
 
     try {
       await PresignUploadService.cancelUpload(uploadSession.value.upload_id)
-      notify('上传已取消', 'info')
+      notify(t('common.uploadCanceled'), 'info')
     } catch (error) {
       // 取消失败时静默处理，因为会话可能已过期
       console.warn('取消上传失败:', error)
@@ -294,7 +302,7 @@ export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
       if (response.code === 200 && response.detail) {
         // 检查会话是否过期
         if (response.detail.is_expired) {
-          errorMessage.value = '上传会话已过期'
+          errorMessage.value = t('send.presign.sessionExpired')
           notify(errorMessage.value, 'warning')
         }
         return response.detail

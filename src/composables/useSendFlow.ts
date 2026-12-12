@@ -75,7 +75,7 @@ export function useSendFlow() {
   const notifyCopyResult = (message: string, type: 'success' | 'error') => {
     alertStore.showAlert(message, type)
   }
-  const sentRecordActions = createSentRecordActions(notifyCopyResult)
+  const sentRecordActions = createSentRecordActions(notifyCopyResult, t)
   const { resetPresignUpload, submitFile, submitText } = useSendSubmit({
     getMaxFileSize: () => configStore.uploadSizeLimit,
     notify: (message, type) => alertStore.showAlert(message, type),

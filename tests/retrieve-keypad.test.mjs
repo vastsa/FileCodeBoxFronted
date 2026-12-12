@@ -36,9 +36,9 @@ test('the optional retrieval keypad preserves the native input and form submissi
   assert.equal(buttons.filter((node) => attr(node, 'type') === 'submit').length, 1)
 })
 
-test('retrieval keypad controls are translated in both supported languages', () => {
+test('retrieval keypad controls are translated in every supported language', () => {
   const keys = ['label', 'show', 'hide', 'toLetters', 'toDigits', 'delete']
-  for (const locale of ['en-US', 'zh-CN']) {
+  for (const locale of ['en-US', 'zh-CN', 'ko-KR']) {
     const section = read(`../src/i18n/locales/${locale}.ts`).match(/keypad: \{([^}]+)\}/)?.[1]
     assert.ok(section, `${locale} has a keypad translation section`)
     for (const key of keys) assert.match(section, new RegExp(`\\b${key}: '[^']+'`))

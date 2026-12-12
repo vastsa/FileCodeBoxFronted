@@ -5,6 +5,7 @@ import { formatFileSize, getErrorMessage } from '@/utils/common'
 
 type UseDashboardStatsOptions = {
   loadFailedMessage?: string
+  formatUptime?: (days: number, hours: number) => string
 }
 
 const emptyDashboardData = (): DashboardViewData => ({
@@ -54,12 +55,17 @@ const clampRatio = (value: number) => Math.max(0, Math.min(100, Math.round(value
 
 const hasOwn = (target: object, key: string) => Object.prototype.hasOwnProperty.call(target, key)
 
-const formatDuration = (startTimestamp: number | null) => {
+const defaultFormatUptime = (days: number, hours: number) => `${days}d ${hours}h`
+
+const formatDuration = (
+  startTimestamp: number | null,
+  formatUptime: (days: number, hours: number) => string = defaultFormatUptime
+) => {
   if (!startTimestamp) return '-'
   const uptime = Date.now() - startTimestamp
   const days = Math.floor(uptime / (24 * 60 * 60 * 1000))
   const hours = Math.floor((uptime % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000))
-  return `${days}天${hours}小时`
+  return formatUptime(days, hours)
 }
 
 const healthSummaryKeys: (keyof DashboardHealthSummary)[] = [
@@ -140,7 +146,7 @@ export function useDashboardStats(options: UseDashboardStatsOptions = {}) {
       dashboardData.yesterdaySizeText = formatFileSize(dashboardData.yesterdaySize)
       dashboardData.todaySizeText = formatFileSize(dashboardData.todaySize)
       dashboardData.uploadSizeLimitText = formatFileSize(dashboardData.uploadSizeLimit)
-      dashboardData.sysUptimeText = formatDuration(dashboardData.sysUptime)
+      dashboardData.sysUptimeText = formatDuration(dashboardData.sysUptime, options.formatUptime)
       dashboardData.activeRatio = dashboardData.totalFiles
         ? clampRatio((dashboardData.activeCount / dashboardData.totalFiles) * 100)
         : 0

@@ -257,7 +257,8 @@ const configStore = useConfigStore()
 const { appVersion } = storeToRefs(configStore)
 const { dashboardData, errorMessage, fetchDashboardData, isLoading, lastUpdatedText } =
   useDashboardStats({
-    loadFailedMessage: t('admin.dashboard.loadFailed')
+    loadFailedMessage: t('admin.dashboard.loadFailed'),
+    formatUptime: (days, hours) => t('admin.dashboard.uptimeValue', { days, hours })
   })
 
 const primaryTextClass = computed(() => (isDarkMode.value ? 'text-white' : 'text-gray-900'))
