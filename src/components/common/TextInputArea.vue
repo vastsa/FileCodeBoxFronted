@@ -34,7 +34,7 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   rows: 7,
-  placeholder: '在此输入要发送的文本...'
+  placeholder: ''
 })
 
 const emit = defineEmits<Emits>()

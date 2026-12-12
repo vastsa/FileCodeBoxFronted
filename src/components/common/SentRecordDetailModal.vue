@@ -82,7 +82,7 @@
                   class="text-xs sm:text-sm truncate"
                   :class="isDarkMode ? 'text-zinc-300' : 'text-slate-600'"
                 >
-                  安全加密
+                  {{ t('send.secureEncryption') }}
                 </span>
               </div>
             </div>
@@ -99,7 +99,7 @@
                 "
               >
                 <div class="flex items-center justify-between mb-3 sm:mb-4">
-                  <h4 class="font-medium text-sm sm:text-base">取件码</h4>
+                  <h4 class="font-medium text-sm sm:text-base">{{ t('retrieve.codeInput.label') }}</h4>
                   <button
                     @click="$emit('copy-code', record)"
                     class="p-1.5 sm:p-2 rounded-full hover:bg-white/10 transition-colors"
@@ -125,7 +125,7 @@
                       class="mr-1.5 h-4 w-4 flex-shrink-0 sm:mr-2 sm:h-5 sm:w-5"
                       :class="isDarkMode ? 'text-zinc-300' : 'text-zinc-700'"
                     />
-                    <span class="truncate">wget下载</span>
+                    <span class="truncate">{{ t('send.wgetDownload') }}</span>
                   </h4>
                   <button
                     @click="$emit('copy-wget', record)"
@@ -142,7 +142,7 @@
                   class="text-xs sm:text-sm font-mono break-all line-clamp-2"
                   :class="isDarkMode ? 'text-zinc-300' : 'text-slate-600'"
                 >
-                  点击复制wget命令
+                  {{ t('send.copyWgetHint') }}
                 </p>
               </div>
             </div>
@@ -158,7 +158,7 @@
                 class="text-xs sm:text-sm truncate max-w-full"
                 :class="isDarkMode ? 'text-zinc-400' : 'text-slate-500'"
               >
-                扫描二维码快速取件
+                {{ t('fileDetail.scanQrCode') }}
               </p>
             </div>
           </div>
@@ -177,7 +177,7 @@
                 : 'bg-zinc-800 text-white hover:bg-zinc-900'
             "
           >
-            复制取件链接
+            {{ t('fileManage.copyLink') }}
           </button>
         </div>
       </div>

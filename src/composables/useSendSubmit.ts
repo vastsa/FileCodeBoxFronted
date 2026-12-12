@@ -34,7 +34,8 @@ type SubmitTextOptions = {
 export function useSendSubmit(options: UseSendSubmitOptions) {
   const { uploadFile: presignUploadFile, reset: resetPresignUpload } = usePresignedUpload({
     getMaxFileSize: options.getMaxFileSize,
-    notify: options.notify
+    notify: options.notify,
+    translate: options.translate
   })
 
   const handleChunkUpload = async (
@@ -94,7 +95,7 @@ export function useSendSubmit(options: UseSendSubmitOptions) {
     let fileToUpload = selectedFile
 
     if (selectedFiles.length > 0) {
-      options.notify('正在打包文件...', 'success')
+      options.notify(options.translate('send.messages.packingFiles'), 'success')
       fileToUpload = await packFilesAsZip(selectedFiles)
       if (!validateFileSize(fileToUpload)) {
         return null

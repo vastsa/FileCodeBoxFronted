@@ -1,10 +1,12 @@
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { AuthService } from '@/services'
 import { useAdminStore } from '@/stores/adminStore'
 import { useAlertStore } from '@/stores/alertStore'
 import { getErrorMessage } from '@/utils/common'
 
 export function useAdminLogin() {
+  const { t } = useI18n()
   const alertStore = useAlertStore()
   const adminStore = useAdminStore()
   const password = ref('')
@@ -12,12 +14,12 @@ export function useAdminLogin() {
 
   const validateForm = () => {
     if (!password.value) {
-      alertStore.showAlert('无效的密码', 'error')
+      alertStore.showAlert(t('manage.login.invalidPassword'), 'error')
       return false
     }
 
     if (password.value.length < 6) {
-      alertStore.showAlert('密码长度至少为6位', 'error')
+      alertStore.showAlert(t('manage.login.passwordTooShort'), 'error')
       return false
     }
 
@@ -31,7 +33,7 @@ export function useAdminLogin() {
     try {
       const response = await AuthService.login(password.value)
       if (!response.detail?.token || !response.detail.expires_at) {
-        alertStore.showAlert('登录失败：未获取到有效令牌', 'error')
+        alertStore.showAlert(t('manage.login.noValidToken'), 'error')
         return false
       }
 
@@ -44,7 +46,7 @@ export function useAdminLogin() {
       })
       return true
     } catch (error: unknown) {
-      alertStore.showAlert(getErrorMessage(error, '登录失败'), 'error')
+      alertStore.showAlert(getErrorMessage(error, t('manage.login.loginFailed')), 'error')
       return false
     } finally {
       isLoading.value = false

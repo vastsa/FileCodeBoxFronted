@@ -72,7 +72,7 @@ export const copyToClipboard = async (
  */
 export const copyRetrieveLink = async (
   code: string,
-  options: Pick<CopyOptions, 'notify' | 'showMsg'> = {}
+  options: Pick<CopyOptions, 'notify' | 'showMsg' | 'successMsg' | 'errorMsg'> = {}
 ): Promise<boolean> => {
   const link = buildRetrieveUrl(code)
   return copyToClipboard(link, {
@@ -89,7 +89,7 @@ export const copyRetrieveLink = async (
  */
 export const copyRetrieveCode = async (
   code: string,
-  options: Pick<CopyOptions, 'notify' | 'showMsg'> = {}
+  options: Pick<CopyOptions, 'notify' | 'showMsg' | 'successMsg' | 'errorMsg'> = {}
 ): Promise<boolean> => {
   return copyToClipboard(code, {
     successMsg: '取件码已复制到剪贴板',
@@ -101,7 +101,7 @@ export const copyRetrieveCode = async (
 export const copyWgetCommand = (
   retrieveCode: string,
   fileName: string,
-  options: Pick<CopyOptions, 'notify' | 'showMsg'> = {}
+  options: Pick<CopyOptions, 'notify' | 'showMsg' | 'successMsg' | 'errorMsg'> = {}
 ) => {
   const command = buildWgetCommand(retrieveCode, fileName)
   void copyToClipboard(command, {

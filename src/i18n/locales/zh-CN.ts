@@ -47,6 +47,7 @@ export default {
     hour: '小时',
     day: '天',
     times: '次',
+    toggleTheme: '切换主题',
     appName: '文件快递柜 - FileCodeBox',
     appDescription: '开箱即用的文件快传系统'
   },
@@ -101,6 +102,7 @@ export default {
       refresh: '刷新数据',
       refreshing: '刷新中',
       lastUpdated: '最近更新：{time}',
+      uptimeValue: '{days}天{hours}小时',
       loadFailed: '仪表盘数据加载失败',
       footerProduct: 'FileCodeBox 管理后台',
       backendVersion: '服务端版本',
@@ -369,6 +371,20 @@ export default {
     needRetrieveFile: '需要取件？',
     sendRecords: '发件记录',
     secureEncryption: '安全加密',
+    wgetDownload: 'wget下载',
+    copyWgetHint: '点击复制wget命令',
+    presign: {
+      fileTooLarge: '文件大小不能超过 {size}MB',
+      sessionNotFound: '上传会话不存在或已过期',
+      sessionExpired: '上传会话已过期',
+      serverError: '服务器错误，请稍后重试',
+      uploadFailed: '上传失败，请重试',
+      initFailed: '初始化上传失败',
+      s3Failed: 'S3 上传失败',
+      confirmFailed: '确认上传失败',
+      proxyFailed: '代理上传失败',
+      uploadSuccess: '文件上传成功！'
+    },
     workspace: {
       uploadLimit: '单文件上限',
       uploadMode: '上传模式',
@@ -476,7 +492,9 @@ export default {
       emptyFileError: '无法读取空文件',
       fileAddedFromClipboard: '已从剪贴板添加文件：{filename}',
       fileProcessingFailed: '文件处理失败',
-      expiresAfter: '{value}{unit}后过期'
+      expiresAfter: '{value}{unit}后过期',
+      packingFiles: '正在打包文件...',
+      wgetCopied: '命令已复制到剪贴板'
     }
   },
 
@@ -991,6 +1009,7 @@ export default {
     },
     login: {
       title: '登录',
+      username: '用户名',
       password: '密码',
       passwordPlaceholder: '密码',
       loginButton: '登录',
@@ -1004,6 +1023,13 @@ export default {
 
   // 工具函数相关
   utils: {
+    time: {
+      forever: '永久',
+      day: '天',
+      hour: '小时',
+      minute: '分钟',
+      second: '秒'
+    },
     common: {
       formatTime: '格式化时间戳为可读格式',
       formatFileSize: '格式化文件大小',
@@ -1038,10 +1064,7 @@ export default {
   // 组件相关
   components: {
     pagination: {
-      showing: '显示第',
-      to: '到',
-      of: '条，共',
-      total: '条',
+      summary: '显示第 {start} 到 {end} 条，共 {total} 条',
       previous: '上一页',
       next: '下一页'
     },
