@@ -1,9 +1,10 @@
 import { createI18n } from 'vue-i18n'
 import zhCN from './locales/zh-CN'
 import enUS from './locales/en-US'
+import koKR from './locales/ko-KR'
 import { readStoredLocale, writeStoredLocale } from '@/utils/preference-storage'
 
-type SupportedLocale = 'zh-CN' | 'en-US'
+type SupportedLocale = 'zh-CN' | 'en-US' | 'ko-KR'
 
 const normalizeLocale = (locale: string | null | undefined): SupportedLocale | null => {
   if (!locale) return null
@@ -11,6 +12,7 @@ const normalizeLocale = (locale: string | null | undefined): SupportedLocale | n
   const normalized = locale.trim().toLowerCase()
   if (normalized === 'zh' || normalized.startsWith('zh-')) return 'zh-CN'
   if (normalized === 'en' || normalized.startsWith('en-')) return 'en-US'
+  if (normalized === 'ko' || normalized.startsWith('ko-')) return 'ko-KR'
 
   return null
 }
@@ -28,7 +30,8 @@ const getDefaultLocale = (): SupportedLocale => {
 
 const messages = {
   'zh-CN': zhCN,
-  'en-US': enUS
+  'en-US': enUS,
+  'ko-KR': koKR
 }
 
 const defaultLocale = getDefaultLocale()
@@ -63,5 +66,6 @@ export const getCurrentLocale = () => {
 // 导出可用语言列表
 export const availableLocales = [
   { code: 'zh-CN', name: '中文' },
-  { code: 'en-US', name: 'English' }
+  { code: 'en-US', name: 'English' },
+  { code: 'ko-KR', name: '한국어' }
 ]
