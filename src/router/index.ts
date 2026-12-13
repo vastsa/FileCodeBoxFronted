@@ -69,6 +69,15 @@ const routes: RouteRecordRaw[] = [
         }
       },
       {
+        path: 'upload-grants',
+        name: ROUTE_NAMES.UPLOAD_GRANTS,
+        component: () => import('@/views/manage/UploadGrantsView.vue'),
+        meta: {
+          ...adminPageMeta,
+          title: 'uploadGrants'
+        }
+      },
+      {
         path: 'mcp',
         name: ROUTE_NAMES.MCP,
         component: () => import('@/views/manage/McpView.vue'),

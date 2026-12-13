@@ -59,10 +59,31 @@
                 {{ t('send.messages.guestUploadBlockedDesc') }}
               </p>
             </div>
+            <form class="flex w-full gap-2" @submit.prevent="applyUploadGrant()">
+              <input
+                v-model="uploadGrantInput"
+                type="text"
+                autocomplete="off"
+                :placeholder="t('send.uploadGrant.placeholder')"
+                class="min-w-0 flex-1 rounded-xl border px-3.5 py-2 text-sm outline-none transition-colors focus:border-zinc-500"
+                :class="
+                  isDarkMode
+                    ? 'border-white/10 bg-zinc-950/60 text-zinc-100 placeholder-zinc-500'
+                    : 'border-zinc-200 bg-white text-zinc-900 placeholder-zinc-400'
+                "
+              />
+              <button
+                type="submit"
+                class="shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition-colors"
+                :class="isDarkMode ? 'bg-zinc-100 text-zinc-900 hover:bg-white' : 'bg-zinc-900 text-white hover:bg-zinc-700'"
+              >
+                {{ t('send.uploadGrant.apply') }}
+              </button>
+            </form>
             <button
               type="button"
-              class="rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors"
-              :class="isDarkMode ? 'bg-zinc-100 text-zinc-900 hover:bg-white' : 'bg-zinc-900 text-white hover:bg-zinc-700'"
+              class="text-xs font-medium underline-offset-4 transition-colors hover:underline"
+              :class="isDarkMode ? 'text-zinc-400 hover:text-zinc-200' : 'text-zinc-500 hover:text-zinc-800'"
               @click="goLoginForUpload"
             >
               {{ t('send.messages.guestUploadBlockedAction') }}
@@ -70,6 +91,29 @@
           </div>
 
           <form v-else @submit.prevent="handleSubmit" class="space-y-6 sm:space-y-8">
+            <div
+              v-if="hasUploadGrant"
+              class="flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs"
+              :class="
+                isDarkMode
+                  ? 'border-white/10 bg-zinc-950/50 text-zinc-300'
+                  : 'border-zinc-200 bg-zinc-50 text-zinc-600'
+              "
+            >
+              <span class="flex min-w-0 items-center gap-2 truncate">
+                <KeyRoundIcon class="h-3.5 w-3.5 shrink-0" />
+                <span class="truncate">
+                  {{ t('send.uploadGrant.activeLabel', { hint: uploadGrantHint }) }}
+                </span>
+              </span>
+              <button
+                type="button"
+                class="shrink-0 font-medium underline-offset-2 hover:underline"
+                @click="clearUploadGrant"
+              >
+                {{ t('send.uploadGrant.clear') }}
+              </button>
+            </div>
             <SendTypeSelector :selected-type="sendType" @update:selected-type="sendType = $event" />
 
             <transition name="fade" mode="out-in">
@@ -184,11 +228,13 @@
 </template>
 
 <script setup lang="ts">
+import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   CloudDownloadIcon,
   HistoryIcon,
+  KeyRoundIcon,
   LoaderCircleIcon,
   LockIcon,
   SendIcon
@@ -207,9 +253,15 @@ import { ROUTES } from '@/constants'
 const isDarkMode = useInjectedDarkMode()
 const { hasBackground, backgroundStyle } = useSiteBackground()
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const {
   guestUploadBlocked,
+  hasUploadGrant,
+  uploadGrantHint,
+  uploadGrantInput,
+  applyUploadGrant,
+  clearUploadGrant,
   sendType,
   selectedFile,
   selectedFiles,
@@ -249,6 +301,19 @@ const goLoginForUpload = () => {
 const toRetrieve = () => {
   router.push('/')
 }
+
+watch(
+  () => route.query.grant,
+  (grant) => {
+    if (typeof grant === 'string' && grant.trim()) {
+      applyUploadGrant(grant)
+      const restQuery = { ...route.query }
+      delete restQuery.grant
+      void router.replace({ path: ROUTES.SEND, query: restQuery })
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <style scoped>

@@ -18,6 +18,10 @@ export function buildRetrieveUrl(code: string): string {
   return `${window.location.origin}/#/?code=${code}`
 }
 
+export function buildUploadGrantUrl(code: string): string {
+  return `${window.location.origin}/#/send?grant=${encodeURIComponent(code)}`
+}
+
 export function buildDownloadUrl(downloadUrl: string | null): string {
   return downloadUrl ? buildAbsoluteUrl(downloadUrl) : ''
 }

@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
   ADMIN_PASSWORD: 'adminPassword',
   TOKEN: 'token',
   TOKEN_EXPIRES_AT: 'tokenExpiresAt',
+  UPLOAD_GRANT: 'uploadGrant',
   CONFIG: 'config',
   NOTIFY: 'notify'
 } as const
@@ -71,6 +72,7 @@ export const ROUTES = {
   DASHBOARD: '/admin/dashboard',
   FILE_MANAGE: '/admin/files',
   LOCAL_SHARE: '/admin/local',
+  UPLOAD_GRANTS: '/admin/upload-grants',
   MCP: '/admin/mcp',
   SETTINGS: '/admin/settings'
 } as const
@@ -83,6 +85,7 @@ export const ROUTE_NAMES = {
   DASHBOARD: 'Dashboard',
   FILE_MANAGE: 'FileManage',
   LOCAL_SHARE: 'LocalShare',
+  UPLOAD_GRANTS: 'UploadGrants',
   MCP: 'Mcp',
   SETTINGS: 'Settings'
 } as const
