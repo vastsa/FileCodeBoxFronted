@@ -33,11 +33,7 @@ export async function downloadReceivedRecord(record: ReceivedFileRecord): Promis
 }
 
 export const getSafeFilename = (name: string) =>
-  name
-    .replace(unsafeFilenamePattern, '_')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 180) || 'download'
+  name.replace(unsafeFilenamePattern, '_').replace(/\s+/g, ' ').trim().slice(0, 180) || 'download'
 
 const getFilenameFromDisposition = (disposition?: string) => {
   if (!disposition) return ''
@@ -63,10 +59,7 @@ const readBlobAsText = (blob: Blob): Promise<string> =>
     reader.readAsText(blob)
   })
 
-export async function exportAdminTextFile(
-  file: AdminFileViewItem,
-  content: string
-): Promise<void> {
+export async function exportAdminTextFile(file: AdminFileViewItem, content: string): Promise<void> {
   const filename = getSafeFilename(file.displayName || file.code)
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
   await saveBlobAsFile(blob, `${filename}.txt`)

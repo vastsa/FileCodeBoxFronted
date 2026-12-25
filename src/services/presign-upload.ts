@@ -20,16 +20,16 @@ export class PresignUploadService {
     uploadId: string,
     file: File,
     onProgress?: (progress: UploadProgress) => void,
-    uploadUrl?: string
+    uploadUrl?: string,
+    signal?: AbortSignal
   ): Promise<ApiResponse<PresignUploadResult>> {
     const formData = new FormData()
     formData.append('file', file)
 
-    return api.put(
-      uploadUrl || `/presign/upload/proxy/${uploadId}`,
-      formData,
-      multipartUploadConfig(onProgress)
-    )
+    return api.put(uploadUrl || `/presign/upload/proxy/${uploadId}`, formData, {
+      ...multipartUploadConfig(onProgress),
+      signal
+    })
   }
 
   static async confirmUpload(
@@ -50,9 +50,10 @@ export class PresignUploadService {
   static async directUploadToS3(
     uploadUrl: string,
     file: File,
-    onProgress?: (progress: UploadProgress) => void
+    onProgress?: (progress: UploadProgress) => void,
+    signal?: AbortSignal
   ): Promise<boolean> {
-    await uploadToExternalUrl(uploadUrl, file, onProgress)
+    await uploadToExternalUrl(uploadUrl, file, onProgress, signal)
     return true
   }
 }

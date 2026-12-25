@@ -20,18 +20,19 @@ const expirationSecondsByMethod: Record<string, number> = {
   day: 86400
 }
 
+export const effectiveMaxSaveSeconds = (seconds: number) => (seconds > 0 ? seconds : 7 * 86400)
+
 export function isExpirationWithinLimit(
   method: string,
   value: string,
   maxSaveSeconds: number
 ): boolean {
   if (method === 'forever' || method === 'count') return true
-  if (maxSaveSeconds === 0) return true
 
   const multiplier = expirationSecondsByMethod[method]
   if (!multiplier) return false
 
-  return parseInt(value) * multiplier <= maxSaveSeconds
+  return parseInt(value) * multiplier <= effectiveMaxSaveSeconds(maxSaveSeconds)
 }
 
 export function formatExpirationTime(
@@ -65,7 +66,9 @@ export function formatExpirationTime(
   const day = now.getDate().toString().padStart(2, '0')
   const hours = now.getHours().toString().padStart(2, '0')
   const minutes = now.getMinutes().toString().padStart(2, '0')
-  return translate('send.messages.expiresAt', { date: `${year}-${month}-${day} ${hours}:${minutes}` })
+  return translate('send.messages.expiresAt', {
+    date: `${year}-${month}-${day} ${hours}:${minutes}`
+  })
 }
 
 export function buildSentRecord(input: BuildSentRecordInput): SentFileRecord {

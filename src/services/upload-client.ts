@@ -4,9 +4,11 @@ import type { UploadProgress } from '@/types'
 export async function uploadToExternalUrl(
   uploadUrl: string,
   file: File,
-  onProgress?: (progress: UploadProgress) => void
+  onProgress?: (progress: UploadProgress) => void,
+  signal?: AbortSignal
 ): Promise<void> {
   await axios.put(uploadUrl, file, {
+    signal,
     headers: {
       'Content-Type': 'application/octet-stream'
     },

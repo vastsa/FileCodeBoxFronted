@@ -66,7 +66,8 @@ export default {
       transport: '传输协议：Streamable HTTP',
       copyEndpoint: '复制地址',
       securityTitle: '访问控制',
-      securityHelp: '开启后，调用 MCP 上传工具需要管理员登录 Token。关闭游客上传时，服务仍会强制验证 Token。',
+      securityHelp:
+        '开启后，调用 MCP 上传工具需要管理员登录 Token。关闭游客上传时，服务仍会强制验证 Token。',
       requireToken: '要求管理员 Token',
       tokenRequiredStatus: '当前 MCP 上传需要管理员 Bearer Token。',
       tokenOptionalStatus: '当前允许免 Token 上传（仅在已开启游客上传时生效）。',
@@ -78,10 +79,12 @@ export default {
       aiSetupHelp: '复制连接说明，粘贴给你使用的 AI 助手，让它按当前客户端格式配置 MCP。',
       aiSetupButton: '复制给 AI 配置',
       aiSetupFallback: '剪贴板不可用，可在下方文本框中手动选择并复制。',
-      aiSetupPrivacy: '不会复制管理员 Token。需要认证时，AI 应向你索取，不要把 Token 发给不可信的服务。',
+      aiSetupPrivacy:
+        '不会复制管理员 Token。需要认证时，AI 应向你索取，不要把 Token 发给不可信的服务。',
       aiAuthRequired: '需要 Authorization: Bearer 管理员登录 Token',
       aiAuthOptional: '当前无需 Token；若游客上传关闭则仍需管理员 Token',
-      aiSetupPrompt: '请帮我把 FileCodeBox MCP 接入当前 AI 客户端。请使用 Streamable HTTP，并按客户端当前支持的格式配置。\n服务地址：{endpoint}\n认证要求：{authentication}\n工具：share_text（创建文本分享）、share_file（上传 Base64 文件并创建分享）。如果需要 Token，请先向我索取管理员登录 Token，只设置为 Authorization: Bearer，不要猜测或输出 Token。',
+      aiSetupPrompt:
+        '请帮我把 FileCodeBox MCP 接入当前 AI 客户端。请使用 Streamable HTTP，并按客户端当前支持的格式配置。\n服务地址：{endpoint}\n认证要求：{authentication}\n工具：share_text（创建文本分享）、share_file（上传 Base64 文件并创建分享）。如果需要 Token，请先向我索取管理员登录 Token，只设置为 Authorization: Bearer，不要猜测或输出 Token。',
       loadFailed: '读取 MCP 配置失败',
       saveFailed: '保存 MCP 配置失败',
       saveSuccess: 'MCP 配置已保存',
@@ -153,7 +156,8 @@ export default {
     localShare: {
       title: '本地分享',
       subtitle: '浏览 data/local 里的 NAS 文件，直接生成提取码，不会复制或占用快递柜存储。',
-      mountHint: '把 NAS 目录挂到容器的 /app/data/local 即可在此浏览。例如：-v /volume1/share:/app/data/local:ro',
+      mountHint:
+        '把 NAS 目录挂到容器的 /app/data/local 即可在此浏览。例如：-v /volume1/share:/app/data/local:ro',
       refresh: '刷新',
       root: '根目录',
       empty: '当前目录没有可分享的文件或文件夹',
@@ -192,7 +196,7 @@ export default {
       sessionDurationHelp: '仅影响新登录，允许设置 1 至 365 天。',
       showAdminAddress: '在主页显示管理入口',
       passwordPlaceholder: '如需修改请输入新密码',
-      passwordNote: '不修改请留空',
+      passwordNote: '留空则保持原密码。新密码至少 8 位，不能使用旧版默认密码。',
       keywords: 'SEO 关键词',
       themeSelection: '界面主题',
       robotsFile: 'Robots.txt 配置',
@@ -297,6 +301,8 @@ export default {
       hide: '隐藏屏幕键盘',
       toLetters: '切换到字母',
       toDigits: '切换到数字',
+      toLowercase: '切换到小写',
+      toUppercase: '切换到大写',
       delete: '删除最后一位'
     },
     submit: '立即提取',
@@ -792,7 +798,8 @@ export default {
       themeSelection: '界面主题',
       backgroundImage: '背景图片',
       backgroundImagePlaceholder: 'https://example.com/background.jpg',
-      backgroundImageHelp: '用于发送页和取件页背景，需填写完整的 http(s) 图片地址，留空则使用默认背景。',
+      backgroundImageHelp:
+        '用于发送页和取件页背景，需填写完整的 http(s) 图片地址，留空则使用默认背景。',
       robotsFile: 'Robots.txt 配置',
       notificationSettings: '通知设置',
       notificationTitle: '公告标题',
@@ -824,6 +831,14 @@ export default {
         count: '按下载次数'
       },
       maxSaveTime: '文件最长保存时间',
+      saveTimeHelp: '输入 0 表示保存 7 天。',
+      sizeUnit: '容量单位',
+      timeUnit: '时间单位',
+      invalidPassword: '新密码至少 8 位，不能使用旧版默认密码。',
+      invalidFileSize: '上传上限必须大于 0，且换算后为有效的整数字节数。',
+      invalidStorageLimit: '容量上限不能为负数，且换算后必须为有效的整数字节数。',
+      invalidSaveTime: '请输入有效的非负整数，0 表示保存 7 天。',
+      positiveInteger: '请输入大于 0 的有效整数。',
       s3AccessKeyId: 'Access Key ID',
       s3SecretAccessKey: 'Secret Access Key',
       s3BucketName: '存储桶名称',
@@ -854,6 +869,8 @@ export default {
       errorCountLimit: '允许错误次数（超过后临时封禁）',
       saveChanges: '保存设置',
       refreshConfig: '刷新配置',
+      loadFailed: '无法读取系统设置，暂时不能保存。',
+      retry: '重新加载',
       refreshing: '刷新中',
       saving: '保存中',
       unsavedChanges: '有未保存的配置变更',
@@ -1004,17 +1021,17 @@ export default {
 
   // 工具函数相关
   utils: {
+    time: {
+      forever: '永久',
+      day: '天',
+      hour: '小时',
+      minute: '分钟',
+      second: '秒'
+    },
     common: {
       formatTime: '格式化时间戳为可读格式',
       formatFileSize: '格式化文件大小',
       formatDuration: '格式化持续时间',
-      time: {
-        forever: '永久',
-        day: '天',
-        hour: '小时',
-        minute: '分钟',
-        second: '秒'
-      },
       copyToClipboard: '复制文本到剪贴板',
       copyFailed: '复制失败:',
       debounce: '防抖函数',

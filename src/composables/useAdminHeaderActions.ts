@@ -58,11 +58,7 @@ export function provideAdminHeaderActions() {
 export function useAdminHeaderActions(config: ComputedRef<AdminHeaderConfig>) {
   const registry = inject(ADMIN_HEADER_KEY, null)
   const owner = Symbol('admin-header-owner')
-  const stop = watch(
-    config,
-    (value) => registry?.register(owner, value),
-    { immediate: true }
-  )
+  const stop = watch(config, (value) => registry?.register(owner, value), { immediate: true })
 
   onUnmounted(() => {
     stop()

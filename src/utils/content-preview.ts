@@ -1,3 +1,23 @@
+import type { ReceivedFileRecord } from '@/types'
+
+export function getMediaPreviewType(record: ReceivedFileRecord | null) {
+  // A media element fetches the download URL. Only -1 explicitly means unlimited;
+  // older history entries without quota information must remain download-only.
+  if (
+    record?.type !== 'file' ||
+    !record.downloadUrl ||
+    record.expiredCount !== -1 ||
+    record.remainingDownloads != null
+  )
+    return null
+
+  const extension = record.filename.match(/\.([^.]+)$/)?.[1].toLowerCase() ?? ''
+  if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(extension)) return 'image'
+  if (['mp4', 'webm', 'ogg', 'mov', 'm4v'].includes(extension)) return 'video'
+  if (['mp3', 'wav', 'm4a', 'flac'].includes(extension)) return 'audio'
+  return null
+}
+
 const MARKDOWN_ALLOWED_TAGS = [
   'p',
   'br',
@@ -16,11 +36,10 @@ const MARKDOWN_ALLOWED_TAGS = [
   'blockquote',
   'code',
   'pre',
-  'a',
-  'img'
+  'a'
 ]
 
-const MARKDOWN_ALLOWED_ATTR = ['href', 'src', 'alt', 'title', 'class']
+const MARKDOWN_ALLOWED_ATTR = ['href', 'title', 'class']
 
 type MarkedRenderer = (typeof import('marked'))['marked']
 type DOMPurifyModule = (typeof import('dompurify'))['default']
@@ -40,10 +59,23 @@ const loadMarkdownRenderer = async () => {
   return markdownRendererLoader
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 export async function renderMarkdownPreview(content: string): Promise<string> {
   try {
     const { marked, DOMPurify } = await loadMarkdownRenderer()
-    const rawHtml = await marked(content)
+    // Block resource tags before even the sanitizer parses the HTML.
+    const renderer = new marked.Renderer()
+    renderer.image = ({ text }) => escapeHtml(text)
+    renderer.html = ({ text }) => escapeHtml(text)
+    const rawHtml = await marked(content, { renderer })
     return DOMPurify.sanitize(rawHtml, {
       ALLOWED_TAGS: MARKDOWN_ALLOWED_TAGS,
       ALLOWED_ATTR: MARKDOWN_ALLOWED_ATTR,
@@ -54,11 +86,6 @@ export async function renderMarkdownPreview(content: string): Promise<string> {
     console.error('Markdown 渲染失败:', error)
     // The result is consumed by v-html, even when parsing or loading dependencies fails.
     // Escape without DOMPurify so a failed renderer can never expose raw HTML.
-    return content
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;')
+    return escapeHtml(content)
   }
 }

@@ -1,6 +1,5 @@
 <template>
   <div class="p-6">
-
     <div class="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       <div
         v-for="card in summaryCards"
@@ -1716,14 +1715,16 @@ const headerConfig = computed(() => ({
       onClick: () => void refreshFiles()
     },
     ...(hasActiveFilters.value
-      ? [{
-          key: 'reset-filters',
-          label: t('fileManage.resetFilters'),
-          icon: XIcon,
-          variant: 'outline' as const,
-          disabled: isLoading.value,
-          onClick: () => void handleResetFilters()
-        }]
+      ? [
+          {
+            key: 'reset-filters',
+            label: t('fileManage.resetFilters'),
+            icon: XIcon,
+            variant: 'outline' as const,
+            disabled: isLoading.value,
+            onClick: () => void handleResetFilters()
+          }
+        ]
       : [])
   ]
 }))

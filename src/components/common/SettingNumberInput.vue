@@ -1,6 +1,7 @@
 <template>
   <div class="space-y-2">
     <label
+      :for="id"
       class="block text-sm font-medium"
       :class="[isDarkMode ? 'text-zinc-300' : 'text-zinc-700']"
     >
@@ -9,7 +10,10 @@
     <div class="flex items-center space-x-2">
       <input
         type="number"
-        :value="modelValue"
+        :id="id"
+        :aria-invalid="!!error"
+        :aria-describedby="error ? `${id}-error` : undefined"
+        :value="Number.isFinite(modelValue) ? modelValue : ''"
         :min="min"
         :max="max"
         step="1"
@@ -23,39 +27,38 @@
       />
       <span :class="[isDarkMode ? 'text-zinc-300' : 'text-zinc-700']">{{ suffix }}</span>
     </div>
+    <p
+      v-if="error"
+      :id="`${id}-error`"
+      role="alert"
+      class="text-sm"
+      :class="isDarkMode ? 'text-red-300' : 'text-red-700'"
+    >
+      {{ error }}
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
+import { inject, useId } from 'vue'
 
-const props = defineProps<{
+defineProps<{
   label: string
   modelValue: number
   suffix: string
   min?: number
   max?: number
+  error?: string
 }>()
 
 const isDarkMode = inject('isDarkMode')
+const id = useId()
 
 const emit = defineEmits<{
   'update:modelValue': [value: number]
 }>()
 
 const handleInput = (event: Event) => {
-  const input = event.target as HTMLInputElement
-  if (!input.value) {
-    emit('update:modelValue', props.min ?? 0)
-    return
-  }
-
-  const nextValue = input.valueAsNumber
-  if (!Number.isNaN(nextValue)) {
-    const integerValue = Math.round(nextValue)
-    const lowerBound = props.min ?? Number.NEGATIVE_INFINITY
-    const upperBound = props.max ?? Number.POSITIVE_INFINITY
-    emit('update:modelValue', Math.min(upperBound, Math.max(lowerBound, integerValue)))
-  }
+  emit('update:modelValue', (event.target as HTMLInputElement).valueAsNumber)
 }
 </script>

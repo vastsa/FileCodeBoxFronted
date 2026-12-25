@@ -1,6 +1,5 @@
 <template>
   <div class="p-6">
-
     <div
       v-if="errorMessage"
       class="mb-6 rounded-lg border px-4 py-3 text-sm"
@@ -178,9 +177,7 @@
             <span class="theme-text-muted">{{ t('admin.dashboard.todayCapacityReference') }}</span>
             <span class="theme-text-strong">{{ dashboardData.todaySizeRatio }}%</span>
           </div>
-          <div
-            class="h-2 overflow-hidden rounded-full bg-[rgb(var(--color-surface-muted))]"
-          >
+          <div class="h-2 overflow-hidden rounded-full bg-[rgb(var(--color-surface-muted))]">
             <div
               class="h-full rounded-full bg-[rgb(var(--color-accent))]"
               :style="{ width: `${dashboardData.todaySizeRatio}%` }"
@@ -384,12 +381,16 @@ const MetricProgress = defineComponent({
           h('span', { class: 'theme-text-muted' }, props.label),
           h('span', { class: 'theme-text-strong font-medium' }, `${props.value}%`)
         ]),
-        h('div', { class: 'h-2 overflow-hidden rounded-full bg-[rgb(var(--color-surface-muted))]' }, [
-          h('div', {
-            class: 'h-full rounded-full bg-[rgb(var(--color-accent))]',
-            style: { width: `${props.value}%` }
-          })
-        ]),
+        h(
+          'div',
+          { class: 'h-2 overflow-hidden rounded-full bg-[rgb(var(--color-surface-muted))]' },
+          [
+            h('div', {
+              class: 'h-full rounded-full bg-[rgb(var(--color-accent))]',
+              style: { width: `${props.value}%` }
+            })
+          ]
+        ),
         h('p', { class: 'theme-text-muted mt-2 text-sm' }, props.detail)
       ])
   }

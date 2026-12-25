@@ -20,7 +20,9 @@ async function createRenderer({ parse = marked, sanitize = mock.fn(), failedImpo
     importModuleDynamically: async (specifier) => {
       if (specifier === failedImport) throw new Error('Failed to load renderer chunk')
       assert.ok(['marked', 'dompurify'].includes(specifier))
-      const exports = specifier === 'marked' ? { marked: parse } : { default: { sanitize } }
+      const exports = specifier === 'marked'
+        ? { marked: Object.assign((...args) => parse(...args), { Renderer: marked.Renderer }) }
+        : { default: { sanitize } }
       const dependency = new SyntheticModule(
         Object.keys(exports),
         function () {
@@ -109,7 +111,7 @@ test('successful Markdown rendering returns only the sanitizer result', async ()
   const safeHtml = '<h1>Title</h1>\n<p><strong>bold</strong></p>\n'
   const sanitize = mock.fn(() => safeHtml)
   const { render, logError } = await createRenderer({ sanitize })
-  const content = '# Title\n\n**bold**\n\n<img src=x onerror="alert(1)">'
+  const content = '# Title\n\n**bold**'
 
   assert.equal(await render(content), safeHtml)
   assert.equal(logError.mock.callCount(), 0)
@@ -120,4 +122,21 @@ test('successful Markdown rendering returns only the sanitizer result', async ()
   assert.ok(!options.ALLOWED_TAGS.includes('script'))
   assert.ok(!options.ALLOWED_ATTR.includes('onerror'))
   assert.ok(!options.ALLOWED_URI_REGEXP.test('javascript:alert(1)'))
+})
+
+test('automatically previewing Markdown does not hand image requests to the HTML parser', async () => {
+  const sanitize = mock.fn((html) => html)
+  const { render } = await createRenderer({ sanitize })
+  const html = await render([
+    '![example](https://images.invalid/tracker)',
+    '![reference][image]',
+    '<picture><source srcset="/pixel"><img src="/share/download?code=test"></picture>',
+    '[image]: //images.invalid/ref'
+  ].join('\n\n'))
+  const [, options] = sanitize.mock.calls[0].arguments
+  assert.match(html, /example/)
+  assert.match(html, /reference/)
+  assert.doesNotMatch(html, /<(?:picture|img|source)\b|images\.invalid/i)
+  assert.ok(!options.ALLOWED_TAGS.includes('img'))
+  assert.ok(!options.ALLOWED_ATTR.includes('src'))
 })

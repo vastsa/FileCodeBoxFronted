@@ -1,9 +1,10 @@
-import { ref, computed } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ConfigService } from '@/services'
 import { useAlertStore } from '@/stores/alertStore'
 import { useConfigStore } from '@/stores/configStore'
 import type { ConfigState } from '@/types'
-import { DEFAULT_CONFIG_STATE, readStoredConfig } from '@/utils/config-storage'
+import { DEFAULT_CONFIG_STATE, toPublicConfig } from '@/utils/config-storage'
 import { getErrorMessage } from '@/utils/common'
 import {
   buildConfigSubmitPayload,
@@ -14,19 +15,26 @@ import {
   type SaveTimeUnit
 } from '@/utils/config-form'
 
-type ConfigFlagKey = 'enable_chunk' | 's3_proxy' | 'open_upload' | 'show_admin_addr' | 'mcp_require_token'
+type ConfigFlagKey =
+  | 'enable_chunk'
+  | 's3_proxy'
+  | 'open_upload'
+  | 'show_admin_addr'
+  | 'mcp_require_token'
 
 const SECONDS_PER_DAY = 24 * 60 * 60
+const LEGACY_ADMIN_PASSWORD = 'FileCodeBox' + '2023'
 
 export function useSystemConfig() {
+  const { t } = useI18n()
   const alertStore = useAlertStore()
   const configStore = useConfigStore()
 
-  // 状态管理
   const config = ref<ConfigState>({ ...DEFAULT_CONFIG_STATE })
   const isRefreshing = ref(false)
   const isSaving = ref(false)
-  const savedPayloadSnapshot = ref('')
+  const loadFailed = ref(false)
+  const savedValues = shallowRef<Record<string, string> | null>(null)
   const fileSize = ref(1)
   const sizeUnit = ref<FileSizeUnit>('MB')
   const storage_limit = ref(0)
@@ -36,128 +44,125 @@ export function useSystemConfig() {
   const adminSessionDays = ref(30)
 
   const isLoading = computed(() => isRefreshing.value || isSaving.value)
-
-  const buildSubmitPayload = (): Partial<ConfigState> => {
-    const payload: Partial<ConfigState> = buildConfigSubmitPayload(
+  const isConfigLoaded = computed(() => savedValues.value !== null)
+  const payload = computed(() => ({
+    ...buildConfigSubmitPayload(
       config.value,
       { value: fileSize.value, unit: sizeUnit.value },
       { value: saveTime.value, unit: saveTimeUnit.value }
-    )
-    payload.admin_session_expire = Math.round(adminSessionDays.value * SECONDS_PER_DAY)
-    payload.storage_limit =
-      storage_limit.value === 0 ? 0 : fileSizeFormToBytes(storage_limit.value, storageLimitUnit.value)
+    ),
+    admin_session_expire: adminSessionDays.value * SECONDS_PER_DAY,
+    storage_limit: fileSizeFormToBytes(storage_limit.value, storageLimitUnit.value)
+  }))
 
-    if (!payload.admin_token) {
-      delete payload.admin_token
+  const changes = computed<Partial<ConfigState>>(() => {
+    const saved = savedValues.value
+    if (!saved) return {}
+    return Object.fromEntries(
+      Object.entries(payload.value).filter(([key, value]) => JSON.stringify(value) !== saved[key])
+    )
+  })
+  const isDirty = computed(() => Object.keys(changes.value).length > 0)
+
+  const errors = computed(() => {
+    const result: Partial<Record<keyof ConfigState, string>> = {}
+    const { admin_token, upload_size, storage_limit, max_save_seconds } = payload.value
+    const password = admin_token.trim()
+    if (admin_token && (Array.from(password).length < 8 || password === LEGACY_ADMIN_PASSWORD)) {
+      result.admin_token = t('manage.settings.invalidPassword')
     }
+    const days = adminSessionDays.value
+    if (!Number.isSafeInteger(days) || days < 1 || days > 365) {
+      result.admin_session_expire = t('admin.settings.sessionDurationHelp')
+    }
+    if (!Number.isSafeInteger(upload_size) || upload_size <= 0) {
+      result.upload_size = t('manage.settings.invalidFileSize')
+    }
+    if (!Number.isSafeInteger(storage_limit) || storage_limit < 0) {
+      result.storage_limit = t('manage.settings.invalidStorageLimit')
+    }
+    if (
+      !Number.isSafeInteger(saveTime.value) ||
+      !Number.isSafeInteger(max_save_seconds) ||
+      max_save_seconds <= 0
+    ) {
+      result.max_save_seconds = t('manage.settings.invalidSaveTime')
+    }
+    for (const key of ['upload_minute', 'upload_count', 'error_minute', 'error_count'] as const) {
+      if (!Number.isSafeInteger(payload.value[key]) || payload.value[key] <= 0) {
+        result[key] = t('manage.settings.positiveInteger')
+      }
+    }
+    return result
+  })
+  const canSave = computed(
+    () =>
+      isConfigLoaded.value && !isLoading.value && isDirty.value && !Object.keys(errors.value).length
+  )
 
-    return payload
-  }
-
-  const snapshotPayload = (payload: Partial<ConfigState>) => JSON.stringify(payload)
-
-  const normalizeAllowedFileTypes = (value: unknown): string[] => {
-    const rawTypes =
-      typeof value === 'string'
-        ? value.split(',')
-        : Array.isArray(value)
-          ? value
-          : DEFAULT_CONFIG_STATE.allowed_file_types
-
-    const normalized = rawTypes.map((item) => String(item).trim()).filter(Boolean)
-    return normalized.length > 0 ? normalized : ['*']
-  }
-
-  const normalizeEditableConfig = (nextConfig: Partial<ConfigState>): ConfigState => {
-    const allowedFileTypes = normalizeAllowedFileTypes(
-      nextConfig.allowed_file_types
-    )
-    const codeGenerateType = nextConfig.code_generate_type === 'secret' ? 'secret' : 'number'
-
-    return {
+  const syncConfigForm = (data: ConfigState) => {
+    config.value = {
       ...DEFAULT_CONFIG_STATE,
-      ...nextConfig,
-      allowed_file_types: allowedFileTypes,
-      code_generate_type: codeGenerateType,
+      ...data,
+      allowed_file_types: toPublicConfig(data).allowed_file_types ?? ['*'],
+      code_generate_type: data.code_generate_type === 'secret' ? 'secret' : 'number',
       admin_token: ''
     }
+    const sizeForm = bytesToFileSizeForm(config.value.upload_size)
+    fileSize.value = sizeForm.value
+    sizeUnit.value = sizeForm.unit
+    const storageLimitForm = bytesToFileSizeForm(config.value.storage_limit)
+    storage_limit.value = storageLimitForm.value
+    storageLimitUnit.value = storageLimitForm.unit
+    const saveTimeForm = secondsToSaveTimeForm(config.value.max_save_seconds)
+    saveTime.value = saveTimeForm.value
+    saveTimeUnit.value = saveTimeForm.unit
+    adminSessionDays.value = config.value.admin_session_expire / SECONDS_PER_DAY
+
+    // Snapshot normalized field values separately, including mutable arrays and the 0 = 7 days alias.
+    savedValues.value = Object.fromEntries(
+      Object.entries(payload.value).map(([key, value]) => [key, JSON.stringify(value)])
+    )
   }
 
-  const markConfigSaved = () => {
-    savedPayloadSnapshot.value = snapshotPayload(buildSubmitPayload())
-  }
-
-  const isDirty = computed(() => {
-    if (!savedPayloadSnapshot.value) {
-      return false
-    }
-
-    return snapshotPayload(buildSubmitPayload()) !== savedPayloadSnapshot.value
-  })
-
-  // 从本地存储获取配置
-  const getStoredConfig = (): ConfigState | null => {
-    const storedConfig = readStoredConfig<Partial<ConfigState>>()
-    return storedConfig ? normalizeEditableConfig(storedConfig) : null
-  }
-
-  // 保存配置到本地存储
-  const saveConfigToStorage = (configData: ConfigState) => {
-    configStore.updateConfig(configData)
-  }
-
-  // 获取系统配置
-  const fetchConfig = async (): Promise<ConfigState | null> => {
+  const refreshConfig = async () => {
+    if (isLoading.value) return
+    isRefreshing.value = true
+    loadFailed.value = false
+    savedValues.value = null
     try {
-      isRefreshing.value = true
-
-      const response = await ConfigService.getConfig()
-
-      if (response.code === 200 && response.detail) {
-        config.value = normalizeEditableConfig(response.detail)
-        const notifyMessage = configStore.applyRemoteConfig(config.value)
-        if (notifyMessage) {
-          alertStore.showAlert(notifyMessage, 'success')
-        }
-
-        return config.value
-      } else {
-        throw new Error(response.message || '获取配置失败')
+      const { code, detail } = await ConfigService.getConfig()
+      // The public cache has no storage settings and cannot be used as an editing baseline.
+      if (code !== 200 || typeof detail?.file_storage !== 'string') {
+        throw new Error(t('manage.settings.loadFailed'))
       }
-    } catch (error) {
-      // 如果网络请求失败，尝试使用本地存储的配置
-      const storedConfig = getStoredConfig()
-      if (storedConfig) {
-        config.value = storedConfig
-        return config.value
-      }
-
-      alertStore.showAlert(getErrorMessage(error, '获取配置失败'), 'error')
-      return null
+      syncConfigForm(detail)
+      const notifyMessage = configStore.applyRemoteConfig(toPublicConfig(config.value))
+      if (notifyMessage) alertStore.showAlert(notifyMessage, 'success')
+    } catch {
+      savedValues.value = null
+      loadFailed.value = true
+      alertStore.showAlert(t('manage.settings.loadFailed'), 'error')
     } finally {
       isRefreshing.value = false
     }
   }
 
-  // 更新系统配置
-  const updateConfig = async (newConfig: Partial<ConfigState>): Promise<boolean> => {
+  const submitConfig = async (): Promise<boolean> => {
+    if (!canSave.value) return false
+    const patch = changes.value
+    isSaving.value = true
     try {
-      isSaving.value = true
-
-      const response = await ConfigService.updateConfig(newConfig)
-
-      if (response.code === 200) {
-        config.value = normalizeEditableConfig({ ...config.value, ...newConfig })
-        syncConfigForm(config.value)
-        markConfigSaved()
-        saveConfigToStorage(config.value)
-        alertStore.showAlert('配置更新成功！', 'success')
-        return true
-      } else {
-        throw new Error(response.message || '更新配置失败')
+      const response = await ConfigService.updateConfig(patch)
+      if (response.code !== 200) {
+        throw new Error(response.message || t('manage.systemSettings.saveFailed'))
       }
+      syncConfigForm({ ...config.value, ...patch })
+      configStore.updateConfig(toPublicConfig(config.value))
+      alertStore.showAlert(t('manage.systemSettings.saveSuccess'), 'success')
+      return true
     } catch (error) {
-      alertStore.showAlert(getErrorMessage(error, '更新配置失败'), 'error')
+      alertStore.showAlert(getErrorMessage(error, t('manage.systemSettings.saveFailed')), 'error')
       return false
     } finally {
       isSaving.value = false
@@ -168,70 +173,15 @@ export function useSystemConfig() {
     config.value[key] = config.value[key] === 1 ? 0 : 1
   }
 
-  const syncConfigForm = (nextConfig: ConfigState) => {
-    const sizeForm = bytesToFileSizeForm(nextConfig.upload_size)
-    fileSize.value = sizeForm.value
-    sizeUnit.value = sizeForm.unit
-
-    const storageLimitForm = bytesToFileSizeForm(nextConfig.storage_limit)
-    storage_limit.value = storageLimitForm.value
-    storageLimitUnit.value = storageLimitForm.unit
-
-    const saveTimeForm = secondsToSaveTimeForm(nextConfig.max_save_seconds)
-    saveTime.value = saveTimeForm.value
-    saveTimeUnit.value = saveTimeForm.unit
-    adminSessionDays.value = Math.max(
-      1,
-      Math.round(nextConfig.admin_session_expire / SECONDS_PER_DAY)
-    )
-  }
-
-  const refreshConfig = async () => {
-    const latestConfig = await fetchConfig()
-    if (latestConfig) {
-      syncConfigForm(latestConfig)
-      markConfigSaved()
-    }
-  }
-
-  const submitConfig = () => {
-    if (!isDirty.value || isSaving.value) {
-      return Promise.resolve(false)
-    }
-
-    return updateConfig(buildSubmitPayload())
-  }
-
-  // 初始化配置
-  const initConfig = async () => {
-    // 先尝试从本地存储加载
-    const storedConfig = getStoredConfig()
-    if (storedConfig) {
-      config.value = storedConfig
-      syncConfigForm(storedConfig)
-      markConfigSaved()
-    }
-
-    // 然后从服务器获取最新配置
-    await refreshConfig()
-  }
-
-  // 计算属性
-  const maxFileSizeMB = computed(() => {
-    return Math.round(config.value.upload_size / 1024 / 1024)
-  })
-
-  const isConfigLoaded = computed(() => {
-    return config.value.name !== DEFAULT_CONFIG_STATE.name || !isLoading.value
-  })
-
   return {
-    // 状态
     config,
-    isLoading,
     isRefreshing,
     isSaving,
     isDirty,
+    isConfigLoaded,
+    loadFailed,
+    errors,
+    canSave,
     fileSize,
     sizeUnit,
     storage_limit,
@@ -239,19 +189,8 @@ export function useSystemConfig() {
     saveTime,
     saveTimeUnit,
     adminSessionDays,
-
-    // 计算属性
-    maxFileSizeMB,
-    isConfigLoaded,
-
-    // 方法
-    fetchConfig,
-    updateConfig,
     refreshConfig,
     submitConfig,
-    toggleConfigFlag,
-    initConfig,
-    getStoredConfig,
-    saveConfigToStorage
+    toggleConfigFlag
   }
 }

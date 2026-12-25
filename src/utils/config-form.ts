@@ -1,6 +1,6 @@
 import type { ConfigState } from '@/types'
 
-export type FileSizeUnit = 'KB' | 'MB' | 'GB'
+export type FileSizeUnit = 'B' | 'KB' | 'MB' | 'GB'
 export type SaveTimeUnit = '秒' | '分' | '时' | '天'
 
 export type FileSizeForm = {
@@ -14,6 +14,7 @@ export type SaveTimeForm = {
 }
 
 const FILE_SIZE_UNITS: Record<FileSizeUnit, number> = {
+  B: 1,
   KB: 1024,
   MB: 1024 * 1024,
   GB: 1024 * 1024 * 1024
@@ -27,28 +28,17 @@ const SAVE_TIME_UNITS: Record<SaveTimeUnit, number> = {
 }
 
 export function bytesToFileSizeForm(bytes: number): FileSizeForm {
-  if (bytes >= FILE_SIZE_UNITS.GB) {
-    return {
-      value: Math.round(bytes / FILE_SIZE_UNITS.GB),
-      unit: 'GB'
-    }
+  // Prefer the largest exact unit. Rounding up can silently increase a limit.
+  for (const unit of ['GB', 'MB', 'KB'] as const) {
+    const factor = FILE_SIZE_UNITS[unit]
+    if (bytes % factor === 0) return { value: bytes / factor, unit }
   }
-
-  if (bytes >= FILE_SIZE_UNITS.MB) {
-    return {
-      value: Math.round(bytes / FILE_SIZE_UNITS.MB),
-      unit: 'MB'
-    }
-  }
-
-  return {
-    value: Math.round(bytes / FILE_SIZE_UNITS.KB),
-    unit: 'KB'
-  }
+  return { value: bytes, unit: 'B' }
 }
 
 export function fileSizeFormToBytes(value: number, unit: FileSizeUnit): number {
-  return value * FILE_SIZE_UNITS[unit]
+  // Vue number inputs emit an empty string when cleared, not the number zero.
+  return Number.isFinite(value) ? value * FILE_SIZE_UNITS[unit] : NaN
 }
 
 export function secondsToSaveTimeForm(seconds: number): SaveTimeForm {
@@ -87,6 +77,7 @@ export function secondsToSaveTimeForm(seconds: number): SaveTimeForm {
 }
 
 export function saveTimeFormToSeconds(value: number, unit: SaveTimeUnit): number {
+  if (!Number.isFinite(value)) return NaN
   if (value === 0) {
     return 7 * SAVE_TIME_UNITS.天
   }

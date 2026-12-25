@@ -7,7 +7,7 @@ import { useFileDataStore } from '@/stores/fileData'
 import type { ReceivedFileRecord, ShareMetadataResponse, ShareSelectResponse } from '@/types'
 import { copyToClipboard } from '@/utils/clipboard'
 import { getErrorMessage, getResponseMessage } from '@/utils/common'
-import { renderMarkdownPreview } from '@/utils/content-preview'
+import { getMediaPreviewType, renderMarkdownPreview } from '@/utils/content-preview'
 import { downloadReceivedRecord } from '@/utils/download-action'
 
 type InputStatus = {
@@ -55,12 +55,7 @@ export function useRetrieveFlow() {
   }
 
   const createRecord = (detail: ShareSelectResponse): ReceivedFileRecord => {
-    const isText =
-      typeof detail.is_text === 'boolean'
-        ? detail.is_text
-        : detail.type
-          ? detail.type === 'text'
-          : detail.name === 'Text' && !detail.text.startsWith('/share/download')
+    const isText = detail.type ? detail.type === 'text' : (detail.is_text ?? detail.content != null)
     const content = isText ? (detail.content ?? detail.text) : null
     const downloadUrl = isText ? null : (detail.download_url ?? detail.text)
 
@@ -72,6 +67,8 @@ export function useRetrieveFlow() {
       downloadUrl,
       content,
       date: new Date().toLocaleString(),
+      expiredCount: detail.expired_count,
+      remainingDownloads: detail.remaining_downloads,
       type: isText ? 'text' : 'file'
     }
   }
@@ -82,6 +79,7 @@ export function useRetrieveFlow() {
   }
 
   const inspectCode = async () => {
+    if (isWorking.value) return
     if (!hasValidCode.value) {
       alertStore.showAlert(t('retrieve.messages.invalidCode'), 'error')
       return
@@ -113,6 +111,7 @@ export function useRetrieveFlow() {
   }
 
   const handleSubmit = async () => {
+    if (isWorking.value) return
     if (!hasValidCode.value) {
       alertStore.showAlert(t('retrieve.messages.invalidCode'), 'error')
       return
@@ -202,7 +201,7 @@ export function useRetrieveFlow() {
   }
 
   const showFilePreview = () => {
-    if (!selectedRecord.value) return
+    if (!getMediaPreviewType(selectedRecord.value)) return
     previewMediaRecord.value = selectedRecord.value
     showMediaPreview.value = true
   }

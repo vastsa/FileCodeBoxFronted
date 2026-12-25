@@ -1,19 +1,15 @@
+import { computed, ref, shallowRef } from 'vue'
 import { FileService, uploadChunkedFile } from '@/services'
-import type { AlertType, ApiResponse, ExpireStyle, UploadProgress } from '@/types'
-import { calculateFileHash, packFilesAsZip } from '@/utils/file-processing'
+import type { ApiResponse, ExpireStyle, UploadProgress } from '@/types'
+import { packFilesAsZip } from '@/utils/file-processing'
 import { usePresignedUpload } from './usePresignedUpload'
 
-type Translate = (
-  key: string,
-  params?: Record<string, string | number | undefined>
-) => string
+type Translate = (key: string, params?: Record<string, string | number | undefined>) => string
 
 type UseSendSubmitOptions = {
   getMaxFileSize: () => number
-  notify: (message: string, type: AlertType) => void
   translate: Translate
   onProgress: (progress: UploadProgress) => void
-  onHashCalculated: (hash: string) => void
 }
 
 type SubmitFileOptions = {
@@ -22,7 +18,7 @@ type SubmitFileOptions = {
   expireValue: number
   expire_style: string
   enable_chunk: boolean
-  validateFileSize: (file: File) => boolean
+  validateFiles: (files: File[]) => boolean
 }
 
 type SubmitTextOptions = {
@@ -32,54 +28,31 @@ type SubmitTextOptions = {
 }
 
 export function useSendSubmit(options: UseSendSubmitOptions) {
-  const { uploadFile: presignUploadFile, reset: resetPresignUpload } = usePresignedUpload({
+  const presign = usePresignedUpload({
     getMaxFileSize: options.getMaxFileSize,
-    notify: options.notify
+    uploadFailed: options.translate('send.messages.uploadFailed')
   })
+  const active = shallowRef<AbortController | null>(null)
+  const resumableId = ref<string | null>(null)
+  const completing = ref(false)
+  const canCancelUpload = computed(
+    () => !!(active.value || resumableId.value) && !completing.value && !presign.isConfirming.value
+  )
 
-  const handleChunkUpload = async (
-    file: File,
-    expireValue: number,
-    expire_style: string
-  ): Promise<ApiResponse> => {
-    return uploadChunkedFile(file, {
-      expireValue,
-      expire_style,
-      onHashCalculated: options.onHashCalculated,
-      onProgress: (progress: UploadProgress) => {
-        options.onProgress(progress)
-      },
-      messages: {
-        initFailed: options.translate('send.messages.initChunkUploadFailed'),
-        chunkFailed: (index) => options.translate('send.messages.chunkUploadFailed', { index }),
-        completeFailed: options.translate('send.messages.completeUploadFailed')
-      }
-    })
+  let releasing: Promise<unknown> | undefined
+  const discardResumable = () => {
+    const id = resumableId.value
+    resumableId.value = null
+    if (id) releasing = FileService.cancelChunkUpload(id).catch(() => {})
+    return releasing
   }
 
-  const handlePresignedUpload = async (
-    file: File,
-    expireValue: number,
-    expire_style: string
-  ): Promise<ApiResponse<{ code?: string; name?: string }>> => {
-    const code = await presignUploadFile(file, {
-      expireValue,
-      expire_style: expire_style as ExpireStyle,
-      onProgress: (progress) => {
-        options.onProgress(progress)
-      }
-    })
-
-    if (!code) {
-      throw new Error(options.translate('send.messages.uploadFailed'))
-    }
-
-    return {
-      code: 200,
-      detail: {
-        code,
-        name: file.name
-      }
+  const cancelUpload = () => {
+    if (active.value) {
+      active.value.abort()
+      presign.reset()
+    } else {
+      void discardResumable()
     }
   }
 
@@ -89,33 +62,76 @@ export function useSendSubmit(options: UseSendSubmitOptions) {
     expireValue,
     expire_style,
     enable_chunk,
-    validateFileSize
+    validateFiles
   }: SubmitFileOptions): Promise<ApiResponse | null> => {
-    let fileToUpload = selectedFile
-
-    if (selectedFiles.length > 0) {
-      options.notify('正在打包文件...', 'success')
-      fileToUpload = await packFilesAsZip(selectedFiles)
-      if (!validateFileSize(fileToUpload)) {
-        return null
+    const files = selectedFile ? [selectedFile] : selectedFiles
+    if (!files.length || !validateFiles(files)) return null
+    const controller = new AbortController()
+    const { signal } = controller
+    active.value = controller
+    try {
+      // 快速重选同一个文件时，等上一个 DELETE 结束再申请会话。
+      if (releasing) await releasing
+      if (signal.aborted) return null
+      let file = files[0]
+      if (files.length > 1) {
+        file = await packFilesAsZip(files)
+        if (signal.aborted || !validateFiles([file])) return null
       }
-      options.onHashCalculated(await calculateFileHash(fileToUpload))
-    }
+      if (enable_chunk) {
+        const result = await uploadChunkedFile(file, {
+          expireValue,
+          expire_style,
+          signal,
+          onResumable: (id) => {
+            resumableId.value = id
+          },
+          onCompleting: () => {
+            completing.value = true
+          },
+          onProgress: (progress) => {
+            if (active.value === controller && !signal.aborted) options.onProgress(progress)
+          },
+          messages: {
+            initFailed: options.translate('send.messages.initChunkUploadFailed'),
+            chunkFailed: (index) => options.translate('send.messages.chunkUploadFailed', { index }),
+            completeFailed: options.translate('send.messages.completeUploadFailed')
+          }
+        })
+        return signal.aborted ? null : result
+      }
 
-    if (!fileToUpload) {
-      throw new Error(options.translate('send.messages.selectFile'))
+      if (resumableId.value) await discardResumable()
+      if (signal.aborted) return null
+      const code = await presign.uploadFile(file, {
+        expireValue,
+        expire_style: expire_style as ExpireStyle,
+        onProgress: options.onProgress
+      })
+      if (signal.aborted) return null
+      if (!code)
+        throw new Error(
+          presign.errorMessage.value || options.translate('send.messages.uploadFailed')
+        )
+      return { code: 200, detail: { code, name: file.name } }
+    } catch (error) {
+      if (signal.aborted) return null
+      throw error
+    } finally {
+      // 重试时在打包、哈希或 init 返回前取消，旧的可续传会话也要释放。
+      if (signal.aborted) await discardResumable()
+      active.value = null
+      completing.value = false
     }
-
-    return enable_chunk
-      ? handleChunkUpload(fileToUpload, expireValue, expire_style)
-      : handlePresignedUpload(fileToUpload, expireValue, expire_style)
   }
 
   const submitText = ({ text, expireValue, expire_style }: SubmitTextOptions) =>
     FileService.uploadText(text, expireValue, expire_style)
 
   return {
-    resetPresignUpload,
+    canCancelUpload,
+    cancelUpload,
+    resetPresignUpload: presign.reset,
     submitFile,
     submitText
   }

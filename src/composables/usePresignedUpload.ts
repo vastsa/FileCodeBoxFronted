@@ -1,4 +1,4 @@
-import { ref, computed, readonly } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, readonly, ref } from 'vue'
 import { PresignUploadService } from '@/services'
 import type {
   PresignUploadStatus,
@@ -12,7 +12,6 @@ import type {
 } from '@/types'
 import { getErrorMessage } from '@/utils/common'
 
-// 预签名上传状态常量
 export const PRESIGN_UPLOAD_STATUS = {
   IDLE: 'idle',
   INITIALIZING: 'initializing',
@@ -22,40 +21,25 @@ export const PRESIGN_UPLOAD_STATUS = {
   ERROR: 'error'
 } as const
 
-// 默认过期配置
 const DEFAULT_EXPIRE_VALUE = 1
 const DEFAULT_EXPIRE_STYLE: ExpireStyle = 'day'
 
-type ErrorWithResponse = {
-  response?: {
-    status?: number
-  }
-}
-
-type PresignedUploadNotifier = (message: string, type: AlertType) => void
-
 type UsePresignedUploadOptions = {
   getMaxFileSize?: () => number
-  notify?: PresignedUploadNotifier
+  notify?: (message: string, type: AlertType) => void
+  uploadFailed?: string
 }
 
-/**
- * 预签名上传 Composable
- * 支持 S3 直传模式和服务器代理模式
- */
+/** 预签名上传：每次尝试独占自己的控制器和待清理的会话。 */
 export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
-  // 状态管理
   const presignStatus = ref<PresignUploadStatus>(PRESIGN_UPLOAD_STATUS.IDLE)
   const uploadSession = ref<PresignInitResponse | null>(null)
-  const uploadProgress = ref<UploadProgress>({
-    loaded: 0,
-    total: 0,
-    percentage: 0
-  })
-  const uploadedCode = ref<string>('')
-  const errorMessage = ref<string>('')
+  const uploadProgress = ref<UploadProgress>({ loaded: 0, total: 0, percentage: 0 })
+  const uploadedCode = ref('')
+  const errorMessage = ref('')
+  let active: AbortController | null = null
+  let pending: Promise<string | null> | undefined
 
-  // 计算属性
   const isInitializing = computed(() => presignStatus.value === PRESIGN_UPLOAD_STATUS.INITIALIZING)
   const isUploading = computed(() => presignStatus.value === PRESIGN_UPLOAD_STATUS.UPLOADING)
   const isConfirming = computed(() => presignStatus.value === PRESIGN_UPLOAD_STATUS.CONFIRMING)
@@ -63,281 +47,172 @@ export function usePresignedUpload(options: UsePresignedUploadOptions = {}) {
   const isError = computed(() => presignStatus.value === PRESIGN_UPLOAD_STATUS.ERROR)
   const currentMode = computed<PresignUploadMode | null>(() => uploadSession.value?.mode ?? null)
 
-  const notify: PresignedUploadNotifier = (message, type) => {
-    options.notify?.(message, type)
+  const reset = () => {
+    active?.abort()
+    active = null
+    presignStatus.value = PRESIGN_UPLOAD_STATUS.IDLE
+    uploadSession.value = null
+    uploadProgress.value = { loaded: 0, total: 0, percentage: 0 }
+    uploadedCode.value = ''
+    errorMessage.value = ''
+  }
+  if (getCurrentScope()) onScopeDispose(reset)
+
+  const cancelUpload = async (): Promise<void> => {
+    if (!active) return
+    reset()
+    await pending
   }
 
-  /**
-   * 文件大小验证
-   */
-  const validateFileSize = (file: File): boolean => {
-    const maxFileSize = options.getMaxFileSize?.()
-    if (!maxFileSize) {
-      return true
+  const runUpload = async (
+    file: File,
+    params: PresignUploadOptions,
+    signal: AbortSignal
+  ): Promise<string | null> => {
+    const expiration = {
+      expire_value: params.expireValue ?? DEFAULT_EXPIRE_VALUE,
+      expire_style: params.expire_style ?? DEFAULT_EXPIRE_STYLE
     }
-
-    if (file.size > maxFileSize) {
-      const maxSizeMB = Math.round(maxFileSize / 1024 / 1024)
-      errorMessage.value = `文件大小不能超过 ${maxSizeMB}MB`
-      notify(errorMessage.value, 'error')
-      return false
-    }
-    return true
-  }
-
-  /**
-   * 进度追踪回调
-   */
-  const createProgressHandler = (
-    externalHandler?: (progress: UploadProgress) => void
-  ): ((progress: UploadProgress) => void) => {
-    return (progress: UploadProgress) => {
-      // 确保进度值在有效范围内
+    const failed = options.uploadFailed || '上传失败，请重试'
+    const onProgress = (progress: UploadProgress) => {
+      if (signal.aborted || !isUploading.value || active?.signal !== signal) return
       uploadProgress.value = {
         loaded: Math.max(0, progress.loaded),
         total: Math.max(0, progress.total),
         percentage: Math.min(100, Math.max(0, progress.percentage))
       }
-      // 调用外部进度回调
-      if (externalHandler) {
-        externalHandler(uploadProgress.value)
-      }
+      params.onProgress?.(uploadProgress.value)
     }
-  }
 
-  /**
-   * 错误处理
-   */
-  const handleUploadError = (error: unknown): void => {
-    presignStatus.value = PRESIGN_UPLOAD_STATUS.ERROR
-    const status = (error as ErrorWithResponse)?.response?.status
-    const fallback =
-      status === 404
-        ? '上传会话不存在或已过期'
-        : status === 500
-          ? '服务器错误，请稍后重试'
-          : '上传失败，请重试'
-
-    errorMessage.value = getErrorMessage(error, fallback)
-    notify(errorMessage.value, 'error')
-  }
-
-  /**
-   * 初始化上传会话
-   */
-  const initUploadSession = async (
-    file: File,
-    options?: PresignUploadOptions
-  ): Promise<PresignInitResponse | null> => {
+    let pendingId: string | undefined
+    let publishing = false
     try {
       presignStatus.value = PRESIGN_UPLOAD_STATUS.INITIALIZING
-
-      const response = await PresignUploadService.initUpload({
+      // 不截断 init 响应：即使已经离开页面，也要收回刚创建的会话。
+      const init = await PresignUploadService.initUpload({
         file_name: file.name,
         file_size: file.size,
-        expire_value: options?.expireValue ?? DEFAULT_EXPIRE_VALUE,
-        expire_style: options?.expire_style ?? DEFAULT_EXPIRE_STYLE
+        ...expiration
       })
-
-      if (response.code === 200 && response.detail) {
-        uploadSession.value = response.detail
-        return response.detail
-      } else {
-        throw new Error(response.message || '初始化上传失败')
-      }
-    } catch (error) {
-      handleUploadError(error)
-      return null
-    }
-  }
-
-  /**
-   * 直传模式上传到 S3
-   */
-  const uploadDirect = async (
-    file: File,
-    session: PresignInitResponse,
-    options?: PresignUploadOptions
-  ): Promise<string | null> => {
-    try {
+      const session = init.detail
+      if (init.code !== 200 || !session?.upload_id) throw new Error(init.message || failed)
+      pendingId = session.upload_id
+      signal.throwIfAborted()
+      uploadSession.value = session
       presignStatus.value = PRESIGN_UPLOAD_STATUS.UPLOADING
-
-      // 上传到 S3
-      const progressHandler = createProgressHandler(options?.onProgress)
-      const uploadSuccess = await PresignUploadService.directUploadToS3(
-        session.upload_url,
-        file,
-        progressHandler
-      )
-
-      if (!uploadSuccess) {
-        throw new Error('S3 上传失败')
-      }
-
-      // 确认上传
-      presignStatus.value = PRESIGN_UPLOAD_STATUS.CONFIRMING
-      const confirmResponse = await PresignUploadService.confirmUpload(session.upload_id, {
-        expire_value: options?.expireValue ?? DEFAULT_EXPIRE_VALUE,
-        expire_style: options?.expire_style ?? DEFAULT_EXPIRE_STYLE
-      })
-
-      if (confirmResponse.code === 200 && confirmResponse.detail?.code) {
-        presignStatus.value = PRESIGN_UPLOAD_STATUS.SUCCESS
-        uploadedCode.value = String(confirmResponse.detail.code)
-        // 确保进度为 100%
-        uploadProgress.value = {
-          loaded: file.size,
-          total: file.size,
-          percentage: 100
-        }
-        notify('文件上传成功！', 'success')
-        return uploadedCode.value
+      let result
+      if (session.mode === 'direct') {
+        const uploaded = await PresignUploadService.directUploadToS3(
+          session.upload_url,
+          file,
+          onProgress,
+          signal
+        )
+        signal.throwIfAborted()
+        if (!uploaded) throw new Error(failed)
+        // confirm 可能已经发布分享，必须等它返回再决定是否清理。
+        presignStatus.value = PRESIGN_UPLOAD_STATUS.CONFIRMING
+        publishing = true
+        result = await PresignUploadService.confirmUpload(pendingId, expiration)
       } else {
-        throw new Error(confirmResponse.message || '确认上传失败')
+        publishing = true
+        result = await PresignUploadService.proxyUpload(
+          pendingId,
+          file,
+          onProgress,
+          session.proxy_upload_url || session.upload_url || session.legacy_proxy_upload_url,
+          signal
+        )
       }
+      // 成功或会话已结束时，即使视图已卸载或缺少取件码也不能再删除。
+      if ([200, 404, 409].includes(result.code)) pendingId = undefined
+      if (result.code !== 200 || !result.detail?.code) throw new Error(result.message || failed)
+      if (signal.aborted) return null
+      presignStatus.value = PRESIGN_UPLOAD_STATUS.SUCCESS
+      uploadedCode.value = String(result.detail.code)
+      uploadProgress.value = { loaded: file.size, total: file.size, percentage: 100 }
+      options.notify?.('文件上传成功！', 'success')
+      return uploadedCode.value
     } catch (error) {
-      handleUploadError(error)
-      return null
-    }
-  }
-
-  /**
-   * 代理模式上传
-   */
-  const uploadProxy = async (
-    file: File,
-    session: PresignInitResponse,
-    options?: PresignUploadOptions
-  ): Promise<string | null> => {
-    try {
-      presignStatus.value = PRESIGN_UPLOAD_STATUS.UPLOADING
-
-      const progressHandler = createProgressHandler(options?.onProgress)
-      const uploadUrl =
-        session.proxy_upload_url || session.upload_url || session.legacy_proxy_upload_url
-      const response = await PresignUploadService.proxyUpload(
-        session.upload_id,
-        file,
-        progressHandler,
-        uploadUrl
-      )
-
-      if (response.code === 200 && response.detail?.code) {
-        presignStatus.value = PRESIGN_UPLOAD_STATUS.SUCCESS
-        uploadedCode.value = String(response.detail.code)
-        // 确保进度为 100%
-        uploadProgress.value = {
-          loaded: file.size,
-          total: file.size,
-          percentage: 100
+      const failure = error as { response?: { status: number }; isAxiosError?: boolean }
+      if (publishing && pendingId) {
+        const status = failure?.response?.status
+        if (status === 404 || status === 409) pendingId = undefined
+        else if (failure?.isAxiosError && !status) {
+          // 发布请求的响应丢失：只清理能确认仍然存在的待上传会话。
+          const state = await PresignUploadService.getUploadStatus(pendingId).catch(() => null)
+          if (state?.code !== 200 || state.detail?.upload_id !== pendingId) pendingId = undefined
         }
-        notify('文件上传成功！', 'success')
-        return uploadedCode.value
-      } else {
-        throw new Error(response.message || '代理上传失败')
       }
-    } catch (error) {
-      handleUploadError(error)
+      if (!signal.aborted) {
+        presignStatus.value = PRESIGN_UPLOAD_STATUS.ERROR
+        uploadSession.value = null
+        errorMessage.value = getErrorMessage(error, failed)
+        options.notify?.(errorMessage.value, 'error')
+      }
       return null
-    }
-  }
-
-  const uploadFile = async (file: File, options?: PresignUploadOptions): Promise<string | null> => {
-    reset()
-
-    if (!validateFileSize(file)) {
-      presignStatus.value = PRESIGN_UPLOAD_STATUS.ERROR
-      return null
-    }
-
-    const session = await initUploadSession(file, options)
-    if (!session) {
-      return null
-    }
-
-    if (session.mode === 'direct') {
-      return await uploadDirect(file, session, options)
-    } else {
-      return await uploadProxy(file, session, options)
-    }
-  }
-
-  /**
-   * 取消上传
-   */
-  const cancelUpload = async (): Promise<void> => {
-    if (!uploadSession.value?.upload_id) {
-      return
-    }
-
-    try {
-      await PresignUploadService.cancelUpload(uploadSession.value.upload_id)
-      notify('上传已取消', 'info')
-    } catch (error) {
-      // 取消失败时静默处理，因为会话可能已过期
-      console.warn('取消上传失败:', error)
     } finally {
-      reset()
+      if (pendingId) {
+        // 清理失败由服务端 TTL 兜底，不覆盖原上传错误。
+        await PresignUploadService.cancelUpload(pendingId).catch(() => {})
+      }
+      if (active?.signal === signal) active = null
     }
   }
 
-  /**
-   * 获取上传状态
-   */
-  const getStatus = async (): Promise<PresignStatusResponse | null> => {
-    if (!uploadSession.value?.upload_id) {
+  const uploadFile = async (
+    file: File,
+    params: PresignUploadOptions = {}
+  ): Promise<string | null> => {
+    reset()
+    const maxFileSize = options.getMaxFileSize?.()
+    if (maxFileSize && file.size > maxFileSize) {
+      presignStatus.value = PRESIGN_UPLOAD_STATUS.ERROR
+      errorMessage.value = `文件大小不能超过 ${Math.round(maxFileSize / 1024 / 1024)}MB`
+      options.notify?.(errorMessage.value, 'error')
       return null
     }
+    active = new AbortController()
+    pending = runUpload(file, params, active.signal)
+    return pending
+  }
 
+  const getStatus = async (): Promise<PresignStatusResponse | null> => {
+    const id = uploadSession.value?.upload_id
+    if (!id) return null
     try {
-      const response = await PresignUploadService.getUploadStatus(uploadSession.value.upload_id)
-      if (response.code === 200 && response.detail) {
-        // 检查会话是否过期
-        if (response.detail.is_expired) {
-          errorMessage.value = '上传会话已过期'
-          notify(errorMessage.value, 'warning')
-        }
-        return response.detail
+      const response = await PresignUploadService.getUploadStatus(id)
+      if (id !== uploadSession.value?.upload_id || response.code !== 200 || !response.detail) {
+        return null
+      }
+      if (response.detail.is_expired) {
+        errorMessage.value = '上传会话已过期'
+        options.notify?.(errorMessage.value, 'warning')
+      }
+      return response.detail
+    } catch (error) {
+      if (id === uploadSession.value?.upload_id) {
+        options.notify?.(
+          getErrorMessage(error, options.uploadFailed || '上传失败，请重试'),
+          'error'
+        )
       }
       return null
-    } catch (error) {
-      handleUploadError(error)
-      return null
     }
-  }
-
-  /**
-   * 重置状态
-   */
-  const reset = (): void => {
-    presignStatus.value = PRESIGN_UPLOAD_STATUS.IDLE
-    uploadSession.value = null
-    uploadProgress.value = {
-      loaded: 0,
-      total: 0,
-      percentage: 0
-    }
-    uploadedCode.value = ''
-    errorMessage.value = ''
   }
 
   return {
-    // 状态 (只读)
     presignStatus: readonly(presignStatus),
     uploadSession: readonly(uploadSession),
     uploadProgress: readonly(uploadProgress),
     uploadedCode: readonly(uploadedCode),
     errorMessage: readonly(errorMessage),
-
-    // 计算属性
     isInitializing,
     isUploading,
     isConfirming,
     isSuccess,
     isError,
     currentMode,
-
-    // 方法
     uploadFile,
     cancelUpload,
     getStatus,

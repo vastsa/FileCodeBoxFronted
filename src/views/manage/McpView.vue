@@ -1,13 +1,14 @@
 <template>
   <div class="space-y-6 p-6">
-
     <section class="theme-panel rounded-2xl border p-5 shadow-sm sm:p-6">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0">
           <p class="theme-text-muted text-xs font-semibold uppercase tracking-wider">
             {{ t('admin.mcp.endpointLabel') }}
           </p>
-          <code class="theme-text-strong mt-2 block break-all text-sm sm:text-base">{{ endpoint }}</code>
+          <code class="theme-text-strong mt-2 block break-all text-sm sm:text-base">{{
+            endpoint
+          }}</code>
           <p class="theme-text-muted mt-2 text-xs">{{ t('admin.mcp.transport') }}</p>
         </div>
         <BaseButton variant="secondary" :disabled="isLoading" @click="copyEndpoint">
@@ -20,7 +21,9 @@
     <section class="theme-panel rounded-2xl border p-5 shadow-sm sm:p-6">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="max-w-2xl">
-          <h3 class="theme-text-strong text-base font-semibold">{{ t('admin.mcp.securityTitle') }}</h3>
+          <h3 class="theme-text-strong text-base font-semibold">
+            {{ t('admin.mcp.securityTitle') }}
+          </h3>
           <p class="theme-text-muted mt-1 text-sm">{{ t('admin.mcp.securityHelp') }}</p>
         </div>
         <fieldset :disabled="isLoading || isSaving" class="m-0 min-w-0 border-0 p-0">
@@ -36,11 +39,17 @@
       </div>
       <p
         class="mt-4 rounded-xl border px-4 py-3 text-sm"
-        :class="effectiveTokenRequired
-          ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-          : 'theme-divider theme-text-muted bg-black/[0.02] dark:bg-white/[0.03]'"
+        :class="
+          effectiveTokenRequired
+            ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+            : 'theme-divider theme-text-muted bg-black/[0.02] dark:bg-white/[0.03]'
+        "
       >
-        {{ effectiveTokenRequired ? t('admin.mcp.tokenRequiredStatus') : t('admin.mcp.tokenOptionalStatus') }}
+        {{
+          effectiveTokenRequired
+            ? t('admin.mcp.tokenRequiredStatus')
+            : t('admin.mcp.tokenOptionalStatus')
+        }}
       </p>
     </section>
 
@@ -84,7 +93,11 @@
           readonly
           rows="7"
           class="w-full resize-y rounded-xl border px-3 py-2 font-mono text-xs"
-          :class="isDarkMode ? 'border-white/10 bg-zinc-950/60 text-zinc-200' : 'border-zinc-200 bg-white/80 text-zinc-800'"
+          :class="
+            isDarkMode
+              ? 'border-white/10 bg-zinc-950/60 text-zinc-200'
+              : 'border-zinc-200 bg-white/80 text-zinc-800'
+          "
           :aria-label="t('admin.mcp.aiSetupFallback')"
           @focus="($event.target as HTMLTextAreaElement).select()"
         />
@@ -98,13 +111,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useInjectedDarkMode } from '@/composables'
-import {
-  CopyIcon,
-  FileTextIcon,
-  RefreshCwIcon,
-  SparklesIcon,
-  UploadIcon
-} from 'lucide-vue-next'
+import { CopyIcon, FileTextIcon, RefreshCwIcon, SparklesIcon, UploadIcon } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import SettingSwitch from '@/components/common/SettingSwitch.vue'
 import { useMcpSettings } from '@/composables'
@@ -125,7 +132,9 @@ const aiSetupPromptText = ref('')
 const isDarkMode = useInjectedDarkMode()
 
 const endpoint = computed(() => buildAbsoluteUrl('/mcp'))
-const effectiveTokenRequired = computed(() => requireToken.value === 1 || guestUploadOpen.value === 0)
+const effectiveTokenRequired = computed(
+  () => requireToken.value === 1 || guestUploadOpen.value === 0
+)
 const tools = [
   {
     name: 'share_text',

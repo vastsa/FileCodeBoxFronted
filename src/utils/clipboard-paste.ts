@@ -13,6 +13,24 @@ export const getClipboardFile = (items: DataTransferItemList): File | null => {
   return null
 }
 
+export const readClipboardPaste = (event: ClipboardEvent) => {
+  const target = event.target as HTMLElement | null
+  const data = event.clipboardData
+  // 正文也交给浏览器处理，保留原生选区、撤销和 input 事件。
+  if (
+    !data ||
+    event.defaultPrevented ||
+    target?.isContentEditable ||
+    target?.closest?.('input, textarea, select, [contenteditable], [role="textbox"]')
+  )
+    return null
+
+  const text = data.getData('text/plain')
+  if (text) return { kind: 'text', text } as const
+  const file = data.files?.[0] ?? (data.items && getClipboardFile(data.items))
+  return file ? ({ kind: 'file', file } as const) : null
+}
+
 export type TextInsertionInput = {
   text: string
   insertText: string

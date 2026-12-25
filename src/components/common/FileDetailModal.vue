@@ -51,7 +51,13 @@
             <p :class="isDarkMode ? 'text-zinc-300' : 'text-slate-700'">
               <span class="font-medium">{{ t('fileDetail.content') }}：</span>
             </p>
-            <div v-if="record.filename === 'Text'" class="ml-2">
+            <div
+              v-if="
+                record.type === 'text' ||
+                (!record.type && record.content != null && !record.downloadUrl)
+              "
+              class="ml-2"
+            >
               <button
                 @click="$emit('preview-content')"
                 class="rounded-xl px-4 py-2 text-sm font-semibold transition duration-300"
@@ -66,10 +72,14 @@
             </div>
             <div v-else class="ml-2 flex flex-wrap gap-2">
               <button
-                v-if="isPreviewable(record)"
+                v-if="getMediaPreviewType(record)"
                 type="button"
                 class="rounded-xl px-4 py-2 text-sm font-semibold transition duration-300"
-                :class="isDarkMode ? 'bg-zinc-200 text-zinc-950 hover:bg-zinc-100' : 'bg-zinc-800 text-white hover:bg-zinc-900'"
+                :class="
+                  isDarkMode
+                    ? 'bg-zinc-200 text-zinc-950 hover:bg-zinc-100'
+                    : 'bg-zinc-800 text-white hover:bg-zinc-900'
+                "
                 @click="$emit('preview-file')"
               >
                 {{ t('fileRecord.preview') }}
@@ -128,6 +138,7 @@ import { useI18n } from 'vue-i18n'
 import { FileIcon, CalendarIcon, HardDriveIcon, DownloadIcon } from 'lucide-vue-next'
 import QRCode from 'qrcode.vue'
 import type { ReceivedFileRecord } from '@/types'
+import { getMediaPreviewType } from '@/utils/content-preview'
 import { buildDownloadUrl, buildReceivedRecordQrValue } from '@/utils/share-url'
 
 interface Props {
@@ -150,33 +161,8 @@ const getDownloadUrl = (record: ReceivedFileRecord) => {
   return buildDownloadUrl(record.downloadUrl)
 }
 
-
 const getQRCodeValue = (record: ReceivedFileRecord) => {
   return buildReceivedRecordQrValue(record)
-}
-
-const isPreviewable = (record: ReceivedFileRecord) => {
-  if (!record.downloadUrl) return false
-  const extension = record.filename.split('.').pop()?.toLowerCase() || ''
-  return [
-    'jpg',
-    'jpeg',
-    'png',
-    'gif',
-    'webp',
-    'bmp',
-    'svg',
-    'mp4',
-    'webm',
-    'ogg',
-    'mov',
-    'm4v',
-    'mp3',
-    'wav',
-    'm4a',
-    'flac',
-    'pdf',
-  ].includes(extension)
 }
 </script>
 

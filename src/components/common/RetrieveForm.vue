@@ -1,5 +1,5 @@
 <template>
-  <form class="space-y-6 sm:space-y-8" @submit.prevent="$emit('submit')">
+  <form class="space-y-6 sm:space-y-8" @submit.prevent="!isSubmitDisabled && $emit('submit')">
     <div class="flex justify-between gap-2 px-1 sm:gap-4 sm:px-2">
       <input
         v-for="(_, index) in codeSlots"
@@ -10,6 +10,9 @@
         inputmode="text"
         maxlength="1"
         autocomplete="one-time-code"
+        autocapitalize="off"
+        autocorrect="off"
+        :spellcheck="false"
         :readonly="inputStatus.readonly"
         :aria-label="`${t('retrieve.codeInput.label')} ${index + 1}`"
         class="h-14 w-12 rounded-xl border text-center text-2xl font-semibold outline-none transition-all duration-300 sm:h-20 sm:w-16 sm:rounded-2xl sm:text-3xl"
@@ -43,12 +46,19 @@
           class="theme-icon-button min-h-11 rounded-lg px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           @click="keypadMode = keypadMode === 'digits' ? 'letters' : 'digits'"
         >
-          {{ t(keypadMode === 'digits' ? 'retrieve.keypad.toLetters' : 'retrieve.keypad.toDigits') }}
+          {{
+            t(keypadMode === 'digits' ? 'retrieve.keypad.toLetters' : 'retrieve.keypad.toDigits')
+          }}
         </button>
-        <div
-          class="grid gap-1.5"
-          :class="keypadMode === 'digits' ? 'grid-cols-3' : 'grid-cols-6'"
+        <button
+          v-if="keypadMode === 'letters'"
+          type="button"
+          class="theme-icon-button min-h-11 rounded-lg px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          @click="lowercase = !lowercase"
         >
+          {{ t(lowercase ? 'retrieve.keypad.toUppercase' : 'retrieve.keypad.toLowercase') }}
+        </button>
+        <div class="grid gap-1.5" :class="keypadMode === 'digits' ? 'grid-cols-3' : 'grid-cols-6'">
           <button
             v-for="key in keypadKeys"
             :key="key"
@@ -122,9 +132,11 @@ const inputRefs = ref<HTMLInputElement[]>([])
 const keypadId = useId()
 const keypadOpen = ref(false)
 const keypadMode = ref<'digits' | 'letters'>('digits')
-const keypadKeys = computed(() =>
-  Array.from(keypadMode.value === 'digits' ? '1234567890' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
-)
+const lowercase = ref(false)
+const keypadKeys = computed(() => {
+  if (keypadMode.value === 'digits') return Array.from('1234567890')
+  return Array.from(lowercase.value ? 'abcdefghijklmnopqrstuvwxyz' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+})
 
 const joinedCode = computed(() => codeSlots.value.join(''))
 const isComplete = computed(() => codeSlots.value.every(Boolean))
@@ -199,12 +211,12 @@ const setInputRef = (el: unknown, index: number) => {
   }
 }
 
-const fillFrom = (value: string, startIndex: number) => {
-  const chars = value
-    .replace(/\s/g, '')
-    .slice(0, 5 - startIndex)
-    .split('')
-  if (chars.length === 0) return
+const fillFrom = (value: string, index: number) => {
+  if (inputStatusLocked.value) return
+  const chars = value.replace(/\s/g, '').split('')
+  // A complete pasted code replaces all slots, even when focus is in the middle.
+  const startIndex = chars.length === codeSlots.value.length ? 0 : index
+  if (!chars.length || startIndex + chars.length > codeSlots.value.length) return
 
   chars.forEach((char, offset) => {
     codeSlots.value[startIndex + offset] = char
@@ -214,6 +226,7 @@ const fillFrom = (value: string, startIndex: number) => {
 }
 
 const handleInput = (event: Event, index: number) => {
+  if (inputStatusLocked.value) return
   const target = event.target as HTMLInputElement
   const value = target.value
 
@@ -239,6 +252,7 @@ const handleKeyDown = (event: KeyboardEvent, index: number) => {
 
 const handlePaste = (event: ClipboardEvent, index: number) => {
   event.preventDefault()
+  if (inputStatusLocked.value) return
   fillFrom(event.clipboardData?.getData('text') ?? '', index)
 }
 

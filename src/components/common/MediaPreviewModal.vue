@@ -1,7 +1,7 @@
 <template>
   <transition name="fade">
     <div
-      v-if="visible && record"
+      v-if="visible && record && mediaType"
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       @click.self="$emit('close')"
     >
@@ -33,6 +33,7 @@
             <button
               type="button"
               class="rounded-xl p-1.5 transition duration-300"
+              :aria-label="t('common.close')"
               :class="
                 isDarkMode
                   ? 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'
@@ -51,30 +52,22 @@
         >
           <img
             v-if="mediaType === 'image'"
-            :src="previewUrl"
+            :src="downloadUrl"
             :alt="record.filename"
             class="max-h-[70vh] max-w-full object-contain"
           />
           <video
             v-else-if="mediaType === 'video'"
-            :src="previewUrl"
+            :src="downloadUrl"
             class="max-h-[70vh] w-full"
             controls
           ></video>
           <audio
             v-else-if="mediaType === 'audio'"
-            :src="previewUrl"
+            :src="downloadUrl"
             class="w-full px-4"
             controls
           ></audio>
-          <iframe
-            v-else
-            :src="previewUrl"
-            sandbox=""
-            referrerpolicy="no-referrer"
-            class="h-[70vh] w-full border-0"
-            :title="record.filename"
-          ></iframe>
         </div>
       </div>
     </div>
@@ -87,6 +80,7 @@ import { XIcon } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useInjectedDarkMode } from '@/composables'
 import type { ReceivedFileRecord } from '@/types'
+import { getMediaPreviewType } from '@/utils/content-preview'
 import { buildDownloadUrl } from '@/utils/share-url'
 
 interface Props {
@@ -102,15 +96,8 @@ defineEmits<{
 const { t } = useI18n()
 const isDarkMode = useInjectedDarkMode()
 
-const extension = computed(() => props.record?.filename.split('.').pop()?.toLowerCase() || '')
+const mediaType = computed(() => getMediaPreviewType(props.record))
 const downloadUrl = computed(() =>
   props.record?.downloadUrl ? buildDownloadUrl(props.record.downloadUrl) : ''
 )
-const previewUrl = computed(() => downloadUrl.value)
-const mediaType = computed(() => {
-  if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(extension.value)) return 'image'
-  if (['mp4', 'webm', 'ogg', 'mov', 'm4v'].includes(extension.value)) return 'video'
-  if (['mp3', 'wav', 'ogg', 'm4a', 'flac'].includes(extension.value)) return 'audio'
-  return 'document'
-})
 </script>

@@ -75,8 +75,10 @@ export class FileService {
   }
 
   static async initChunkUpload(
-    request: ChunkUploadInitRequest
-  ): Promise<ApiResponse<ChunkUploadInitResponse>> {
+    request: ChunkUploadInitRequest & { file_hash: `md5:${string}` }
+  ): Promise<
+    ApiResponse<ChunkUploadInitResponse & { chunk_size?: number; total_chunks?: number }>
+  > {
     return api.post(
       '/chunk/upload/init/',
       toUrlEncodedForm({
@@ -93,15 +95,19 @@ export class FileService {
     uploadId: string,
     chunkIndex: number,
     chunk: Blob,
-    onProgress?: (progress: UploadProgress) => void
+    onProgress?: (progress: UploadProgress) => void,
+    signal?: AbortSignal
   ): Promise<ApiResponse<ChunkUploadResponse>> {
     const formData = new FormData()
     formData.append('chunk', chunk)
-    return api.post(
-      `/chunk/upload/chunk/${uploadId}/${chunkIndex}`,
-      formData,
-      multipartUploadConfig(onProgress)
-    )
+    return api.post(`/chunk/upload/chunk/${uploadId}/${chunkIndex}`, formData, {
+      ...multipartUploadConfig(onProgress),
+      signal
+    })
+  }
+
+  static async cancelChunkUpload(uploadId: string): Promise<ApiResponse<{ message: string }>> {
+    return api.delete(`/chunk/upload/${uploadId}`)
   }
 
   static async completeChunkUpload(

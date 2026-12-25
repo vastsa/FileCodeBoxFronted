@@ -85,7 +85,8 @@ export function useLocalShare() {
     try {
       const response = await FileService.shareLocalFile({
         filename: sharingItem.value.path,
-        expire_value: expireStyle.value === 'forever' ? 1 : Math.max(1, Number(expireValue.value) || 1),
+        expire_value:
+          expireStyle.value === 'forever' ? 1 : Math.max(1, Number(expireValue.value) || 1),
         expire_style: expireStyle.value
       })
       if (response.code !== 200 || !response.detail?.code) {

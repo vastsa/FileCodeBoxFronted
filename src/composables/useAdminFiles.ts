@@ -189,11 +189,7 @@ const normalizeViewPresetParams = (params: unknown): AdminFileViewPresetParams =
     status: normalizePresetChoice(rawParams.status, adminFileStatusFilters, defaults.status),
     type: normalizePresetChoice(rawParams.type, adminFileTypeFilters, defaults.type),
     health: normalizePresetChoice(rawParams.health, adminFileHealthFilters, defaults.health),
-    sort_by: normalizePresetChoice(
-      rawParams.sort_by,
-      adminFileSortFields,
-      defaults.sort_by
-    ),
+    sort_by: normalizePresetChoice(rawParams.sort_by, adminFileSortFields, defaults.sort_by),
     sort_order: normalizePresetChoice(
       rawParams.sort_order,
       adminFileSortOrders,
@@ -480,10 +476,7 @@ export function useAdminFiles() {
     healthy_count: files.filter((file) => file.statusInsightSeverity === 'success').length,
     permanent_count: files.filter((file) => file.statusInsightState === 'permanent').length,
     storage_used: files.reduce((totalSize, file) => totalSize + normalizeCount(file.size), 0),
-    used_count: files.reduce(
-      (totalUsed, file) => totalUsed + normalizeCount(file.used_count),
-      0
-    )
+    used_count: files.reduce((totalUsed, file) => totalUsed + normalizeCount(file.used_count), 0)
   })
 
   const normalizeSummary = (
@@ -504,12 +497,18 @@ export function useAdminFiles() {
       health_attention_count: normalizeCount(
         rawSummary.health_attention_count ?? fallback.health_attention_count
       ),
-      health_danger_count: normalizeCount(rawSummary.health_danger_count ?? fallback.health_danger_count),
+      health_danger_count: normalizeCount(
+        rawSummary.health_danger_count ?? fallback.health_danger_count
+      ),
       health_warning_count: normalizeCount(
         rawSummary.health_warning_count ?? fallback.health_warning_count
       ),
-      expiring_soon_count: normalizeCount(rawSummary.expiring_soon_count ?? fallback.expiring_soon_count),
-      storage_issue_count: normalizeCount(rawSummary.storage_issue_count ?? fallback.storage_issue_count),
+      expiring_soon_count: normalizeCount(
+        rawSummary.expiring_soon_count ?? fallback.expiring_soon_count
+      ),
+      storage_issue_count: normalizeCount(
+        rawSummary.storage_issue_count ?? fallback.storage_issue_count
+      ),
       never_retrieved_count: normalizeCount(
         rawSummary.never_retrieved_count ?? fallback.never_retrieved_count
       ),
@@ -545,8 +544,7 @@ export function useAdminFiles() {
     const statusInsightState =
       statusInsights?.state ??
       (isExpiredFile ? 'expired' : isPermanentFile ? 'permanent' : 'available')
-    const statusInsightNextAction =
-      statusInsights?.next_action ?? 'monitor'
+    const statusInsightNextAction = statusInsights?.next_action ?? 'monitor'
     const statusInsightSeverity = normalizeInsightSeverity(statusInsights?.severity)
 
     return {
@@ -644,14 +642,10 @@ export function useAdminFiles() {
       expired_count: expiredCount
     }
     const viewItem = createFileViewItem(normalizedFile)
-    const remainingDownloadsValue =
-      policy?.remaining_downloads ?? viewItem.remainingDownloadsValue
-    const canPreviewText =
-      detail.can_preview_text ?? viewItem.canPreviewText
+    const remainingDownloadsValue = policy?.remaining_downloads ?? viewItem.remainingDownloadsValue
+    const canPreviewText = detail.can_preview_text ?? viewItem.canPreviewText
     const canDownloadFile = detail.can_download ?? !viewItem.isExpiredFile
-    const textLengthValue = normalizeCount(
-      detail.text_length ?? detail.text?.length
-    )
+    const textLengthValue = normalizeCount(detail.text_length ?? detail.text?.length)
     const isPermanentFile =
       detail.is_permanent ??
       detail.is_permanent ??
@@ -662,8 +656,7 @@ export function useAdminFiles() {
       detail.has_download_limit ??
       detail.has_download_limit ??
       (expiredCount !== null && expiredCount !== undefined && expiredCount >= 0)
-    const hasExpirationTimeFile =
-      detail.has_expiration_time ?? Boolean(expiredAt)
+    const hasExpirationTimeFile = detail.has_expiration_time ?? Boolean(expiredAt)
     const storageBackendValue =
       storage?.backend ?? detail.storageBackend ?? detail.storage_backend ?? '-'
     const isChunkedStorage = storage?.is_chunked ?? viewItem.isChunkedFile
@@ -671,8 +664,7 @@ export function useAdminFiles() {
     const statusInsightState =
       statusInsights?.state ??
       (viewItem.isExpiredFile ? 'expired' : isPermanentFile ? 'permanent' : 'available')
-    const statusInsightNextAction =
-      statusInsights?.next_action ?? 'monitor'
+    const statusInsightNextAction = statusInsights?.next_action ?? 'monitor'
     const metadata = detail.metadata
     const metadataNote = detail.note ?? metadata?.note ?? ''
     const metadataTags = normalizeMetadataTags(detail.tags ?? metadata?.tags)
@@ -909,8 +901,7 @@ export function useAdminFiles() {
     }
   }
 
-  const getPresetParams = (preset: AdminFileViewPreset) =>
-    normalizeViewPresetParams(preset.filters)
+  const getPresetParams = (preset: AdminFileViewPreset) => normalizeViewPresetParams(preset.filters)
 
   const normalizeSavedViewPreset = (preset: AdminFileViewPreset): AdminFileViewPreset | null => {
     const id = String(preset.id || '').trim()
@@ -1421,9 +1412,7 @@ export function useAdminFiles() {
       const response = await applyAdminFilesPolicyActionWithFallback(ids, action)
       const detail = response.detail
       const updatedCount = detail?.updated_count ?? ids.length
-      const failedCount =
-        (detail?.failed_count ?? 0) +
-        (detail?.missing_count ?? 0)
+      const failedCount = (detail?.failed_count ?? 0) + (detail?.missing_count ?? 0)
 
       clearSelection()
       await loadFiles()

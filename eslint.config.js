@@ -25,6 +25,12 @@ export default [
     },
   },
   {
+    files: ['tests/**/*.mjs'],
+    languageOptions: {
+      globals: { URL: 'readonly', File: 'readonly' }
+    }
+  },
+  {
     ignores: ['dist/**', 'node_modules/**']
   }
 ]

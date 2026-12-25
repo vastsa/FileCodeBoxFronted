@@ -9,7 +9,10 @@ import type { ApiErrorPayload, ApiResponse } from '@/types'
  * @param format 格式类型
  * @returns 格式化后的时间字符串
  */
-export function formatTimestamp(timestamp: string, format: 'datetime' | 'date' | 'time' = 'datetime'): string {
+export function formatTimestamp(
+  timestamp: string,
+  format: 'datetime' | 'date' | 'time' = 'datetime'
+): string {
   const date = new Date(timestamp)
   const year = date.getFullYear()
   const month = (date.getMonth() + 1).toString().padStart(2, '0')
@@ -86,7 +89,7 @@ export function debounce<T extends (...args: unknown[]) => unknown>(
   wait: number
 ): (...args: Parameters<T>) => void {
   let timeout: ReturnType<typeof setTimeout> | null = null
-  
+
   return (...args: Parameters<T>) => {
     if (timeout) {
       clearTimeout(timeout)
@@ -106,12 +109,12 @@ export function throttle<T extends (...args: unknown[]) => unknown>(
   limit: number
 ): (...args: Parameters<T>) => void {
   let inThrottle: boolean = false
-  
+
   return (...args: Parameters<T>) => {
     if (!inThrottle) {
       func(...args)
       inThrottle = true
-      setTimeout(() => inThrottle = false, limit)
+      setTimeout(() => (inThrottle = false), limit)
     }
   }
 }
@@ -172,7 +175,7 @@ export function deepClone<T>(obj: T): T {
   }
 
   if (obj instanceof Array) {
-    return obj.map(item => deepClone(item)) as T
+    return obj.map((item) => deepClone(item)) as T
   }
 
   if (typeof obj === 'object') {
@@ -194,7 +197,7 @@ export function deepClone<T>(obj: T): T {
  * @returns 文件扩展名（不包含点）
  */
 export function getFileExtension(filename: string): string {
-  return filename.slice((filename.lastIndexOf('.') - 1 >>> 0) + 2)
+  return filename.slice(((filename.lastIndexOf('.') - 1) >>> 0) + 2)
 }
 
 /**
@@ -242,11 +245,7 @@ const getReadableMessage = (value: unknown): string => {
 }
 
 export function getResponseMessage(response: ApiResponse, fallback: string): string {
-  return (
-    getReadableMessage(response.detail) ||
-    getReadableMessage(response.message) ||
-    fallback
-  )
+  return getReadableMessage(response.detail) || getReadableMessage(response.message) || fallback
 }
 
 export function getErrorMessage(error: unknown, fallback: string): string {

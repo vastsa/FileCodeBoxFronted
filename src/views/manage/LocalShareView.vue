@@ -1,6 +1,5 @@
 <template>
   <div class="p-6">
-
     <p class="mb-4 rounded-lg border px-4 py-3 text-sm" :class="[hintClass]">
       {{ t('admin.localShare.mountHint') }}
     </p>
@@ -21,11 +20,7 @@
       </template>
     </nav>
 
-    <p
-      v-if="truncated"
-      class="mb-4 rounded-lg border px-4 py-2 text-sm"
-      :class="[warnClass]"
-    >
+    <p v-if="truncated" class="mb-4 rounded-lg border px-4 py-2 text-sm" :class="[warnClass]">
       {{ t('admin.localShare.truncated', { count: 500 }) }}
     </p>
 
@@ -79,7 +74,12 @@
             <BaseButton size="sm" @click="openShare(item)">
               {{ t('admin.localShare.share') }}
             </BaseButton>
-            <BaseButton size="sm" variant="danger" :loading="deletingPath === item.path" @click="removeFile(item)">
+            <BaseButton
+              size="sm"
+              variant="danger"
+              :loading="deletingPath === item.path"
+              @click="removeFile(item)"
+            >
               {{ t('admin.localShare.delete') }}
             </BaseButton>
           </div>
@@ -104,7 +104,11 @@
           <span class="text-xs font-medium" :class="[mutedTextClass]">
             {{ t('admin.localShare.expire') }}
           </span>
-          <select v-model="expireStyle" class="w-full rounded-lg border px-3 py-2 text-sm" :class="[fieldClass]">
+          <select
+            v-model="expireStyle"
+            class="w-full rounded-lg border px-3 py-2 text-sm"
+            :class="[fieldClass]"
+          >
             <option v-for="option in expireOptions" :key="option.value" :value="option.value">
               {{ option.label }}
             </option>
@@ -134,8 +138,12 @@
           <BaseButton @click="goToFiles">{{ t('admin.localShare.openFiles') }}</BaseButton>
         </template>
         <template v-else>
-          <BaseButton variant="outline" @click="closeShareModal">{{ t('common.cancel') }}</BaseButton>
-          <BaseButton :loading="isSharing" @click="confirmShare">{{ t('admin.localShare.share') }}</BaseButton>
+          <BaseButton variant="outline" @click="closeShareModal">{{
+            t('common.cancel')
+          }}</BaseButton>
+          <BaseButton :loading="isSharing" @click="confirmShare">{{
+            t('admin.localShare.share')
+          }}</BaseButton>
         </template>
       </template>
     </BaseModal>
@@ -199,7 +207,9 @@ const hintClass = computed(() =>
     : 'border-zinc-200/80 bg-white/80 text-zinc-600'
 )
 const warnClass = computed(() =>
-  isDarkMode.value ? 'border-amber-500/20 bg-amber-500/10 text-amber-200' : 'border-amber-100 bg-amber-50 text-amber-800'
+  isDarkMode.value
+    ? 'border-amber-500/20 bg-amber-500/10 text-amber-200'
+    : 'border-amber-100 bg-amber-50 text-amber-800'
 )
 const dividerClass = computed(() => (isDarkMode.value ? 'divide-white/10' : 'divide-zinc-200/80'))
 

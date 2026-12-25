@@ -421,6 +421,8 @@ export interface ReceivedFileRecord {
   content: string | null
   date: string
   type?: 'file' | 'text'
+  expiredCount?: number | null
+  remainingDownloads?: number | null
 }
 
 export interface SentFileRecord {

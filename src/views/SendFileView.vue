@@ -6,7 +6,7 @@
       hasBackground ? '' : isDarkMode ? 'bg-zinc-950' : 'bg-[#f5f5f7]'
     ]"
     :style="backgroundStyle"
-    @paste.prevent="handlePaste"
+    @paste="handlePaste"
   >
     <div
       v-if="hasBackground"
@@ -54,15 +54,24 @@
               <LockIcon class="h-6 w-6" />
             </span>
             <div class="space-y-1.5">
-              <p class="text-base font-semibold">{{ t('send.messages.guestUploadBlockedTitle') }}</p>
-              <p class="text-sm leading-relaxed" :class="isDarkMode ? 'text-zinc-400' : 'text-zinc-500'">
+              <p class="text-base font-semibold">
+                {{ t('send.messages.guestUploadBlockedTitle') }}
+              </p>
+              <p
+                class="text-sm leading-relaxed"
+                :class="isDarkMode ? 'text-zinc-400' : 'text-zinc-500'"
+              >
                 {{ t('send.messages.guestUploadBlockedDesc') }}
               </p>
             </div>
             <button
               type="button"
               class="rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors"
-              :class="isDarkMode ? 'bg-zinc-100 text-zinc-900 hover:bg-white' : 'bg-zinc-900 text-white hover:bg-zinc-700'"
+              :class="
+                isDarkMode
+                  ? 'bg-zinc-100 text-zinc-900 hover:bg-white'
+                  : 'bg-zinc-900 text-white hover:bg-zinc-700'
+              "
               @click="goLoginForUpload"
             >
               {{ t('send.messages.guestUploadBlockedAction') }}
@@ -70,7 +79,11 @@
           </div>
 
           <form v-else @submit.prevent="handleSubmit" class="space-y-6 sm:space-y-8">
-            <SendTypeSelector :selected-type="sendType" @update:selected-type="sendType = $event" />
+            <SendTypeSelector
+              :inert="isSubmitting"
+              :selected-type="sendType"
+              @update:selected-type="sendType = $event"
+            />
 
             <transition name="fade" mode="out-in">
               <div v-if="sendType === 'file'" key="file" class="grid grid-cols-1 gap-8">
@@ -93,34 +106,52 @@
               <div v-else key="text" class="grid grid-cols-1 gap-8">
                 <TextInputArea
                   v-model="textContent"
+                  :inert="isSubmitting"
                   class="payload-panel"
                   :placeholder="t('send.uploadArea.textInput')"
                 />
               </div>
             </transition>
             <ExpirationSelector
+              :inert="isSubmitting"
               v-model:expiration-method="expirationMethod"
               v-model:expiration-value="expirationValue"
               :options="expirationOptions"
             />
-            <button
-              type="submit"
-              :disabled="isSubmitting"
-              class="flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold tracking-wide transition-all duration-300 sm:rounded-2xl sm:py-4 sm:text-base"
-              :class="
-                isSubmitting
-                  ? isDarkMode
-                    ? 'cursor-not-allowed border border-zinc-700/30 bg-zinc-800/50 text-zinc-500'
-                    : 'cursor-not-allowed border border-slate-200/50 bg-slate-100 text-slate-400'
-                  : isDarkMode
-                    ? 'bg-zinc-200 text-zinc-950 shadow-[0_10px_28px_-12px_rgba(255,255,255,0.45)] hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_16px_34px_-14px_rgba(255,255,255,0.5)]'
-                    : 'bg-zinc-800 text-white shadow-[0_10px_28px_-12px_rgba(24,24,27,0.35)] hover:-translate-y-0.5 hover:bg-zinc-900 hover:shadow-[0_16px_34px_-14px_rgba(24,24,27,0.42)]'
-              "
-            >
-              <LoaderCircleIcon v-if="isSubmitting" class="h-4 w-4 animate-spin sm:h-5 sm:w-5" />
-              <SendIcon v-else class="h-4 w-4 sm:h-5 sm:w-5" />
-              {{ isSubmitting ? t('send.submitting') : t('send.submit') }}
-            </button>
+            <div class="flex gap-3">
+              <button
+                type="submit"
+                :disabled="isSubmitting"
+                :aria-busy="isSubmitting"
+                class="flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold tracking-wide transition-all duration-300 sm:rounded-2xl sm:py-4 sm:text-base"
+                :class="
+                  isSubmitting
+                    ? isDarkMode
+                      ? 'cursor-not-allowed border border-zinc-700/30 bg-zinc-800/50 text-zinc-500'
+                      : 'cursor-not-allowed border border-slate-200/50 bg-slate-100 text-slate-400'
+                    : isDarkMode
+                      ? 'bg-zinc-200 text-zinc-950 shadow-[0_10px_28px_-12px_rgba(255,255,255,0.45)] hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_16px_34px_-14px_rgba(255,255,255,0.5)]'
+                      : 'bg-zinc-800 text-white shadow-[0_10px_28px_-12px_rgba(24,24,27,0.35)] hover:-translate-y-0.5 hover:bg-zinc-900 hover:shadow-[0_16px_34px_-14px_rgba(24,24,27,0.42)]'
+                "
+              >
+                <LoaderCircleIcon v-if="isSubmitting" class="h-4 w-4 animate-spin sm:h-5 sm:w-5" />
+                <SendIcon v-else class="h-4 w-4 sm:h-5 sm:w-5" />
+                {{ isSubmitting ? t('send.submitting') : t('send.submit') }}
+              </button>
+              <button
+                v-if="canCancelUpload && (selectedFile || selectedFiles.length)"
+                type="button"
+                class="min-h-11 shrink-0 rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-offset-2 sm:rounded-2xl"
+                :class="
+                  isDarkMode
+                    ? 'border-zinc-700 text-zinc-200 hover:bg-white/5'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                "
+                @click="handleCancelUpload"
+              >
+                {{ t('common.cancel') }}
+              </button>
+            </div>
           </form>
         </div>
 
@@ -224,6 +255,8 @@ const {
   showDrawer,
   selectedRecord,
   isSubmitting,
+  canCancelUpload,
+  handleCancelUpload,
   sendRecords,
   uploadDescription,
   expirationOptions,

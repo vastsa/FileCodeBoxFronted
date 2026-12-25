@@ -11,16 +11,15 @@ export const useAlertStore = defineStore('alert', {
     alerts: [] as Alert[]
   }),
   actions: {
-    showAlert(
-      message: string,
-      type: AlertType = 'info',
-      duration = TIME_CONSTANTS.ALERT_DURATION
-    ) {
+    showAlert(message: string, type: AlertType = 'info', duration = TIME_CONSTANTS.ALERT_DURATION) {
       const id = Date.now() + alertIdSeed
       alertIdSeed = (alertIdSeed + 1) % 1000
       const startTime = Date.now()
       this.alerts.push({ id, message, type, progress: 100, duration, startTime })
-      alertRemoveTimers.set(id, setTimeout(() => this.removeAlert(id), duration))
+      alertRemoveTimers.set(
+        id,
+        setTimeout(() => this.removeAlert(id), duration)
+      )
       this.startProgressTimer()
     },
     removeAlert(id: number) {

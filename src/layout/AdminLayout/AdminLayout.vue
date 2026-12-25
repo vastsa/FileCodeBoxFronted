@@ -63,9 +63,7 @@
     <!-- Main Content -->
     <div class="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <!-- Header -->
-      <header
-        class="theme-surface border-b transition-colors duration-300 h-16 backdrop-blur-xl"
-      >
+      <header class="theme-surface border-b transition-colors duration-300 h-16 backdrop-blur-xl">
         <div class="flex h-16 items-center gap-3 px-4">
           <button
             type="button"
@@ -79,7 +77,10 @@
             {{ currentPageTitle }}
           </h2>
           <div class="flex min-w-0 shrink-0 items-center gap-3">
-            <p v-if="headerActions?.subtitle" class="theme-text-muted hidden max-w-56 truncate text-sm xl:block">
+            <p
+              v-if="headerActions?.subtitle"
+              class="theme-text-muted hidden max-w-56 truncate text-sm xl:block"
+            >
               {{ headerActions.subtitle }}
             </p>
             <p
@@ -182,7 +183,9 @@ const menuItems: MenuItem[] = [
     redirect: ROUTES.SETTINGS
   }
 ]
-const currentPageTitle = computed(() => menuItems.find((item) => item.id === route.name)?.name ?? '')
+const currentPageTitle = computed(
+  () => menuItems.find((item) => item.id === route.name)?.name ?? ''
+)
 
 const isSidebarOpen = ref(true)
 const toggleSidebar = () => {
@@ -305,5 +308,4 @@ input:checked + .slider {
     }
   }
 }
-
 </style>

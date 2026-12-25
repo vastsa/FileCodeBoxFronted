@@ -74,18 +74,12 @@ const healthSummaryKeys: (keyof DashboardHealthSummary)[] = [
 ]
 
 const normalizeHealthSummary = (detail: DashboardData): DashboardHealthSummary => ({
-  healthAttentionCount: toNumber(
-    detail.health_attention_count
-  ),
+  healthAttentionCount: toNumber(detail.health_attention_count),
   healthDangerCount: toNumber(detail.health_danger_count),
-  healthWarningCount: toNumber(
-    detail.health_warning_count
-  ),
+  healthWarningCount: toNumber(detail.health_warning_count),
   expiringSoonCount: toNumber(detail.expiring_soon_count),
   storageIssueCount: toNumber(detail.storage_issue_count),
-  neverRetrievedCount: toNumber(
-    detail.never_retrieved_count
-  ),
+  neverRetrievedCount: toNumber(detail.never_retrieved_count),
   healthyCount: toNumber(detail.healthy_count),
   permanentCount: toNumber(detail.permanent_count)
 })

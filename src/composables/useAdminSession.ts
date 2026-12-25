@@ -24,6 +24,8 @@ export function useAdminSession() {
   const logout = async () => {
     try {
       await AuthService.logout()
+    } catch {
+      // Remote revocation is best effort; let the layout finish navigating to login.
     } finally {
       adminStore.logout()
     }

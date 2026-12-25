@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { computed, inject, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RefreshCwIcon, SaveIcon } from 'lucide-vue-next'
 import SettingNumberInput from '@/components/common/SettingNumberInput.vue'
 import SettingSwitch from '@/components/common/SettingSwitch.vue'
-import { useSystemConfig } from '@/composables'
+import { useAdminHeaderActions, useInjectedDarkMode, useSystemConfig } from '@/composables'
 
-import { useAdminHeaderActions } from '@/composables'
-const isDarkMode = inject('isDarkMode')
+const isDarkMode = useInjectedDarkMode()
 const { t } = useI18n()
 const {
   config,
   isRefreshing,
   isSaving,
   isDirty,
+  isConfigLoaded,
+  loadFailed,
+  canSave,
+  errors,
   fileSize,
   sizeUnit,
   storage_limit,
@@ -34,16 +37,25 @@ const updateAllowedFileTypes = (event: Event) => {
     .filter(Boolean)
 }
 
+const errorClass = computed(() => (isDarkMode.value ? 'text-red-300' : 'text-red-700'))
+const status = computed(() => {
+  if (loadFailed.value) return t('manage.settings.loadFailed')
+  if (!isConfigLoaded.value) return t('common.loading')
+  return isDirty.value ? t('manage.settings.unsavedChanges') : t('manage.settings.allChangesSaved')
+})
+
 const headerConfig = computed(() => ({
-  status: isDirty.value ? t('manage.settings.unsavedChanges') : t('manage.settings.allChangesSaved'),
-  statusTone: isDirty.value ? 'warning' as const : 'muted' as const,
+  status: status.value,
+  statusTone: isDirty.value || loadFailed.value ? ('warning' as const) : ('muted' as const),
   actions: [
     {
       key: 'refresh',
-      label: isRefreshing.value ? t('manage.settings.refreshing') : t('manage.settings.refreshConfig'),
+      label: isRefreshing.value
+        ? t('manage.settings.refreshing')
+        : t('manage.settings.refreshConfig'),
       icon: RefreshCwIcon,
       loading: isRefreshing.value,
-      disabled: isSaving.value || isDirty.value,
+      disabled: isRefreshing.value || isSaving.value || isDirty.value,
       onClick: (): void => {
         void refreshConfig()
       }
@@ -54,7 +66,7 @@ const headerConfig = computed(() => ({
       icon: SaveIcon,
       variant: 'primary' as const,
       loading: isSaving.value,
-      disabled: !isDirty.value || isRefreshing.value,
+      disabled: !canSave.value,
       onClick: (): void => {
         void submitConfig()
       }
@@ -70,9 +82,21 @@ onMounted(() => {
 
 <template>
   <div class="settings-page p-6">
-
-    <div
-      class="theme-panel space-y-6 rounded-2xl border p-6 backdrop-blur-xl"
+    <div v-if="!isConfigLoaded" class="theme-panel theme-text space-y-3 rounded-2xl border p-6">
+      <p :role="loadFailed ? 'alert' : 'status'">{{ status }}</p>
+      <button
+        v-if="loadFailed"
+        type="button"
+        class="theme-control min-h-11 rounded-xl border px-4 text-sm font-medium focus-visible:outline"
+        @click="refreshConfig"
+      >
+        {{ t('manage.settings.retry') }}
+      </button>
+    </div>
+    <fieldset
+      v-else
+      :disabled="isSaving"
+      class="theme-panel min-w-0 space-y-6 rounded-2xl border p-6 backdrop-blur-xl"
     >
       <!-- 基本设置 -->
       <section class="space-y-4">
@@ -122,6 +146,7 @@ onMounted(() => {
 
           <div class="space-y-2">
             <label
+              for="admin-password"
               class="block text-sm font-medium"
               :class="[isDarkMode ? 'text-zinc-300' : 'text-zinc-700']"
             >
@@ -130,7 +155,11 @@ onMounted(() => {
             <div class="relative">
               <input
                 type="password"
-                minlength="6"
+                id="admin-password"
+                minlength="8"
+                autocomplete="new-password"
+                :aria-invalid="!!errors.admin_token"
+                aria-describedby="password-hint"
                 v-model="config.admin_token"
                 :placeholder="t('admin.settings.passwordPlaceholder')"
                 class="w-full rounded-md shadow-sm px-4 py-2.5 transition-all duration-200 ease-in-out border focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 outline-none"
@@ -140,12 +169,14 @@ onMounted(() => {
                     : 'border-zinc-200/80 bg-white/80 text-zinc-950 placeholder-zinc-400 hover:border-zinc-300'
                 ]"
               />
-              <div
-                class="absolute inset-y-0 right-0 flex items-center pr-3 text-sm text-zinc-400"
-                :class="[isDarkMode ? 'text-zinc-500' : 'text-zinc-400']"
+              <p
+                id="password-hint"
+                class="mt-2 text-sm"
+                aria-live="polite"
+                :class="errors.admin_token ? errorClass : 'theme-text-muted'"
               >
-                <span class="text-xs">{{ t('admin.settings.passwordNote') }}</span>
-              </div>
+                {{ errors.admin_token || t('admin.settings.passwordNote') }}
+              </p>
             </div>
           </div>
 
@@ -153,12 +184,17 @@ onMounted(() => {
             <div>
               <SettingNumberInput
                 v-model="adminSessionDays"
+                :error="errors.admin_session_expire"
                 :label="t('admin.settings.sessionDuration')"
                 :suffix="t('common.day')"
                 :min="1"
                 :max="365"
               />
-              <p class="mt-2 text-xs" :class="[isDarkMode ? 'text-zinc-400' : 'text-zinc-500']">
+              <p
+                v-if="!errors.admin_session_expire"
+                class="mt-2 text-xs"
+                :class="[isDarkMode ? 'text-zinc-400' : 'text-zinc-500']"
+              >
                 {{ t('admin.settings.sessionDurationHelp') }}
               </p>
             </div>
@@ -619,18 +655,23 @@ onMounted(() => {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <SettingNumberInput
               v-model="config.upload_minute"
+              :min="1"
+              :error="errors.upload_minute"
               :label="t('manage.settings.uploadPerMinute')"
               :suffix="t('common.minute')"
             />
 
             <SettingNumberInput
               v-model="config.upload_count"
+              :min="1"
+              :error="errors.upload_count"
               :label="t('manage.settings.uploadCountLimit')"
               :suffix="t('common.files')"
             />
 
             <div class="space-y-2">
               <label
+                for="upload-size"
                 class="block text-sm font-medium"
                 :class="[isDarkMode ? 'text-zinc-300' : 'text-zinc-700']"
               >
@@ -639,8 +680,13 @@ onMounted(() => {
               <div class="flex items-center space-x-2">
                 <input
                   type="number"
-                  v-model="fileSize"
-                  class="w-24 rounded-md shadow-sm px-4 py-2.5 transition-all duration-200 ease-in-out border focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 outline-none"
+                  id="upload-size"
+                  v-model.number="fileSize"
+                  min="0"
+                  step="any"
+                  :aria-invalid="!!errors.upload_size"
+                  :aria-describedby="errors.upload_size ? 'upload-size-error' : undefined"
+                  class="min-w-0 w-48 rounded-md shadow-sm px-4 py-2.5 transition-all duration-200 ease-in-out border focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 outline-none"
                   :class="[
                     isDarkMode
                       ? 'border-white/10 bg-zinc-950/45 text-white placeholder-zinc-500 hover:border-white/20'
@@ -649,6 +695,7 @@ onMounted(() => {
                 />
                 <select
                   v-model="sizeUnit"
+                  :aria-label="t('manage.settings.sizeUnit')"
                   class="rounded-md shadow-sm px-4 py-2.5 transition-all duration-200 ease-in-out border focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 outline-none"
                   :class="[
                     isDarkMode
@@ -656,11 +703,21 @@ onMounted(() => {
                       : 'border-zinc-200/80 bg-white/80 text-zinc-950 hover:border-zinc-300'
                   ]"
                 >
+                  <option value="B">B</option>
                   <option value="KB">{{ t('manage.settings.fileSizeUnits.kb') }}</option>
                   <option value="MB">{{ t('manage.settings.fileSizeUnits.mb') }}</option>
                   <option value="GB">{{ t('manage.settings.fileSizeUnits.gb') }}</option>
                 </select>
               </div>
+              <p
+                v-if="errors.upload_size"
+                id="upload-size-error"
+                role="alert"
+                class="text-sm"
+                :class="errorClass"
+              >
+                {{ errors.upload_size }}
+              </p>
             </div>
 
             <div class="space-y-2 md:col-span-2">
@@ -746,11 +803,11 @@ onMounted(() => {
               <p class="text-xs" :class="[isDarkMode ? 'text-zinc-400' : 'text-zinc-500']">
                 {{ t('manage.settings.codeGenerateTypeHelp') }}
               </p>
-
             </div>
 
             <div class="space-y-2">
               <label
+                for="save-time"
                 class="block text-sm font-medium"
                 :class="[isDarkMode ? 'text-zinc-300' : 'text-zinc-700']"
               >
@@ -759,7 +816,12 @@ onMounted(() => {
               <div class="flex items-center space-x-2">
                 <input
                   type="number"
-                  v-model="saveTime"
+                  id="save-time"
+                  v-model.number="saveTime"
+                  min="0"
+                  step="1"
+                  :aria-invalid="!!errors.max_save_seconds"
+                  aria-describedby="save-time-hint"
                   class="w-24 rounded-md shadow-sm px-4 py-2.5 transition-all duration-200 ease-in-out border focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 outline-none"
                   :class="[
                     isDarkMode
@@ -769,6 +831,7 @@ onMounted(() => {
                 />
                 <select
                   v-model="saveTimeUnit"
+                  :aria-label="t('manage.settings.timeUnit')"
                   class="rounded-md shadow-sm px-4 py-2.5 transition-all duration-200 ease-in-out border focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 outline-none"
                   :class="[
                     isDarkMode
@@ -782,10 +845,19 @@ onMounted(() => {
                   <option value="天">{{ t('common.day') }}</option>
                 </select>
               </div>
+              <p
+                id="save-time-hint"
+                aria-live="polite"
+                class="text-sm"
+                :class="errors.max_save_seconds ? errorClass : 'theme-text-muted'"
+              >
+                {{ errors.max_save_seconds || t('manage.settings.saveTimeHelp') }}
+              </p>
             </div>
 
             <div class="space-y-2">
               <label
+                for="storage-limit"
                 class="block text-sm font-medium"
                 :class="[isDarkMode ? 'text-zinc-300' : 'text-zinc-700']"
               >
@@ -794,10 +866,13 @@ onMounted(() => {
               <div class="flex items-center space-x-2">
                 <input
                   v-model.number="storage_limit"
+                  id="storage-limit"
+                  :aria-invalid="!!errors.storage_limit"
+                  aria-describedby="storage-limit-hint"
                   type="number"
                   min="0"
-                  step="1"
-                  class="w-28 rounded-md border px-4 py-2.5 shadow-sm outline-none transition-all duration-200 focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500"
+                  step="any"
+                  class="min-w-0 w-48 rounded-md border px-4 py-2.5 shadow-sm outline-none transition-all duration-200 focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500"
                   :class="[
                     isDarkMode
                       ? 'border-white/10 bg-zinc-950/45 text-white hover:border-white/20'
@@ -806,6 +881,7 @@ onMounted(() => {
                 />
                 <select
                   v-model="storageLimitUnit"
+                  :aria-label="t('manage.settings.sizeUnit')"
                   class="rounded-md border px-4 py-2.5 shadow-sm outline-none transition-all duration-200 focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500"
                   :class="[
                     isDarkMode
@@ -813,13 +889,19 @@ onMounted(() => {
                       : 'border-zinc-200/80 bg-white/80 text-zinc-950 hover:border-zinc-300'
                   ]"
                 >
+                  <option value="B">B</option>
                   <option value="KB">KB</option>
                   <option value="MB">MB</option>
                   <option value="GB">GB</option>
                 </select>
               </div>
-              <p class="text-xs" :class="[isDarkMode ? 'text-zinc-400' : 'text-zinc-500']">
-                {{ t('admin.settings.storageLimitHelp') }}
+              <p
+                id="storage-limit-hint"
+                aria-live="polite"
+                class="text-sm"
+                :class="errors.storage_limit ? errorClass : 'theme-text-muted'"
+              >
+                {{ errors.storage_limit || t('admin.settings.storageLimitHelp') }}
               </p>
             </div>
 
@@ -845,19 +927,23 @@ onMounted(() => {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <SettingNumberInput
               v-model="config.error_minute"
+              :min="1"
+              :error="errors.error_minute"
               :label="t('manage.settings.errorPerMinute')"
               :suffix="t('common.minute')"
             />
 
             <SettingNumberInput
               v-model="config.error_count"
+              :min="1"
+              :error="errors.error_count"
               :label="t('manage.settings.errorCountLimit')"
               :suffix="t('common.times')"
             />
           </div>
         </div>
       </section>
-    </div>
+    </fieldset>
   </div>
 </template>
 <style scoped>
