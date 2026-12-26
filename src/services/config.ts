@@ -46,7 +46,7 @@ export class ConfigService {
     }
   }
 
-  static async updateConfig(config: Partial<ConfigState>): Promise<ApiResponse> {
+  static async updateConfig(config: Partial<ConfigState>): Promise<ApiResponse<ConfigState>> {
     return api.patch('/admin/config/update', config)
   }
 }

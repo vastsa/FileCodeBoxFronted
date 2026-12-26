@@ -845,6 +845,8 @@ export default {
         'The storage limit must convert to zero or a positive whole number of bytes.',
       invalidSaveTime: 'Enter a non-negative whole number. Use 0 for 7 days.',
       positiveInteger: 'Enter a whole number greater than 0.',
+      secretSet: 'Configured · leave blank to keep',
+      clearSecret: 'Clear this credential on save',
       timeUnits: {
         second: 'sec',
         minute: 'min',

@@ -79,6 +79,27 @@ test('exact units, normalized defaults and array edits only patch changed fields
   }
 })
 
+test('storage secrets are write-only and a successful save uses the server snapshot', async () => {
+  const e = editor()
+  await e.refreshConfig()
+  assert.equal(e.config.value.s3_secret_access_key, '')
+  assert.equal(e.config.value.has_s3_secret_access_key, true)
+  e.config.value.clear_s3_secret_access_key = true
+  e.config.value.webdav_password = 'new-password'
+  e.updateConfig.mock.mockImplementationOnce(async () => ({
+    code: 200, detail: { ...storage.DEFAULT_CONFIG_STATE, file_storage: 's3', name: 'Canonical', has_webdav_password: true }
+  }))
+  assert.equal(await e.submitConfig(), true)
+  assert.deepEqual(e.updateConfig.mock.calls[0].arguments[0], {
+    clear_s3_secret_access_key: true, webdav_password: 'new-password'
+  })
+  assert.equal(e.config.value.webdav_password, '')
+  assert.equal(e.config.value.name, 'Canonical')
+  assert.equal(e.config.value.has_s3_secret_access_key, false)
+  assert.equal(e.config.value.clear_s3_secret_access_key, false)
+  assert.equal(e.isDirty.value, false)
+})
+
 test('invalid limits cannot be saved; zero means 7 days or unlimited storage, not an empty field', async () => {
   const e = editor()
   await e.refreshConfig()

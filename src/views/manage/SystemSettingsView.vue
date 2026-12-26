@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RefreshCwIcon, SaveIcon } from 'lucide-vue-next'
 import SettingNumberInput from '@/components/common/SettingNumberInput.vue'
+import SettingSecretInput from '@/components/common/SettingSecretInput.vue'
 import SettingSwitch from '@/components/common/SettingSwitch.vue'
 import { useAdminHeaderActions, useInjectedDarkMode, useSystemConfig } from '@/composables'
 
@@ -441,25 +442,12 @@ onMounted(() => {
                   />
                 </div>
 
-                <div class="space-y-2">
-                  <label
-                    class="block text-sm font-medium"
-                    :class="[isDarkMode ? 'text-zinc-300' : 'text-zinc-700']"
-                  >
-                    Webdav Password
-                  </label>
-                  <input
-                    type="password"
-                    :placeholder="t('manage.settings.webdavPasswordPlaceholder')"
-                    v-model="config.webdav_password"
-                    class="w-full rounded-md shadow-sm px-4 py-2.5 transition-all duration-200 ease-in-out border focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 outline-none"
-                    :class="[
-                      isDarkMode
-                        ? 'border-white/10 bg-zinc-950/45 text-white placeholder-zinc-500 hover:border-white/20'
-                        : 'border-zinc-200/80 bg-white/80 text-zinc-950 placeholder-zinc-400 hover:border-zinc-300'
-                    ]"
-                  />
-                </div>
+                <SettingSecretInput
+                  v-model="config.webdav_password"
+                  v-model:clear="config.clear_webdav_password"
+                  :configured="config.has_webdav_password"
+                  :label="t('manage.settings.webdavPasswordPlaceholder')"
+                />
               </div>
             </div>
             <!-- S3 配置 -->
@@ -484,24 +472,18 @@ onMounted(() => {
                   />
                 </div>
 
-                <div class="space-y-2">
-                  <label
-                    class="block text-sm font-medium"
-                    :class="[isDarkMode ? 'text-zinc-300' : 'text-zinc-700']"
-                  >
-                    {{ t('manage.settings.s3SecretAccessKey') }}
-                  </label>
-                  <input
-                    type="password"
-                    v-model="config.s3_secret_access_key"
-                    class="w-full rounded-md shadow-sm px-4 py-2.5 transition-all duration-200 ease-in-out border focus:ring-2 focus:ring-zinc-500 focus:border-zinc-500 outline-none"
-                    :class="[
-                      isDarkMode
-                        ? 'border-white/10 bg-zinc-950/45 text-white placeholder-zinc-500 hover:border-white/20'
-                        : 'border-zinc-200/80 bg-white/80 text-zinc-950 placeholder-zinc-400 hover:border-zinc-300'
-                    ]"
-                  />
-                </div>
+                <SettingSecretInput
+                  v-model="config.s3_secret_access_key"
+                  v-model:clear="config.clear_s3_secret_access_key"
+                  :configured="config.has_s3_secret_access_key"
+                  :label="t('manage.settings.s3SecretAccessKey')"
+                />
+                <SettingSecretInput
+                  v-model="config.aws_session_token"
+                  v-model:clear="config.clear_aws_session_token"
+                  :configured="config.has_aws_session_token"
+                  label="AWS Session Token"
+                />
 
                 <div class="space-y-2">
                   <label

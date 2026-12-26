@@ -108,6 +108,11 @@ export function useSystemConfig() {
       code_generate_type: data.code_generate_type === 'secret' ? 'secret' : 'number',
       admin_token: ''
     }
+    for (const key of ['s3_secret_access_key', 'aws_session_token', 'webdav_password', 'onedrive_password'] as const) {
+      config.value[`has_${key}`] = Boolean(data[`has_${key}`] || data[key])
+      config.value[`clear_${key}`] = false
+      config.value[key] = ''
+    }
     const sizeForm = bytesToFileSizeForm(config.value.upload_size)
     fileSize.value = sizeForm.value
     sizeUnit.value = sizeForm.unit
@@ -157,7 +162,7 @@ export function useSystemConfig() {
       if (response.code !== 200) {
         throw new Error(response.message || t('manage.systemSettings.saveFailed'))
       }
-      syncConfigForm({ ...config.value, ...patch })
+      syncConfigForm(response.detail?.file_storage ? response.detail : { ...config.value, ...patch })
       configStore.updateConfig(toPublicConfig(config.value))
       alertStore.showAlert(t('manage.systemSettings.saveSuccess'), 'success')
       return true

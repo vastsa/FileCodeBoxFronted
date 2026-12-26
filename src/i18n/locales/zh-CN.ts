@@ -839,6 +839,8 @@ export default {
       invalidStorageLimit: '容量上限不能为负数，且换算后必须为有效的整数字节数。',
       invalidSaveTime: '请输入有效的非负整数，0 表示保存 7 天。',
       positiveInteger: '请输入大于 0 的有效整数。',
+      secretSet: '已配置，留空保留原值',
+      clearSecret: '保存时清除此凭据',
       s3AccessKeyId: 'Access Key ID',
       s3SecretAccessKey: 'Secret Access Key',
       s3BucketName: '存储桶名称',

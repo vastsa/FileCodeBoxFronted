@@ -25,7 +25,12 @@ export interface PublicConfigPayload {
   meta?: PublicConfigMeta
 }
 
-export interface ConfigState {
+type StorageSecret = 's3_secret_access_key' | 'aws_session_token' | 'webdav_password' | 'onedrive_password'
+
+type SecretFlags = Partial<Record<`has_${StorageSecret}` | `clear_${StorageSecret}`, boolean>>
+
+export interface ConfigState extends SecretFlags {
+  onedrive_password?: string
   name: string
   description: string
   file_storage: string
